@@ -1,0 +1,89 @@
+{
+  "db_path": "data/demo.db",
+  "poll_interval_sec": 300,
+  "jitter_sec": 45,
+  "web": {
+    "host": "127.0.0.1",
+    "port": 8787
+  },
+  "browser": {
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "base_port": 9333,
+    "profile_root": ".chrome-profiles",
+    "max_concurrent": 2,
+    "idle_minutes": 15,
+    "headless": true,
+    "launch_timeout_sec": 90,
+    "args": []
+  },
+  "notify": {
+    "feishu": {
+      "webhook": "",
+      "secret": "",
+      "dry_run": true
+    }
+  },
+  "rules": {
+    "abs_views_per_hour": 5000,
+    "baseline_multiple": 3.0,
+    "min_delta_views": 800,
+    "confirm_samples": 2,
+    "max_post_age_hours": 168,
+    "min_age_minutes": 15,
+    "min_window_seconds": 120,
+    "cooldown_minutes": 360,
+    "escalate_multiple": 1.6,
+    "daily_cap_per_account": 8
+  },
+  "accounts": [
+    {
+      "platform": "douyin",
+      "name": "我的抖音",
+      "handle": "demo",
+      "id": "douyin:demo",
+      "enabled": true,
+      "profile": "douyin-demo"
+    },
+    {
+      "platform": "xiaohongshu",
+      "name": "我的小红书",
+      "handle": "demo",
+      "id": "xiaohongshu:demo",
+      "enabled": true,
+      "profile": "xiaohongshu-demo"
+    },
+    {
+      "platform": "bilibili",
+      "name": "我的B站",
+      "handle": "demo",
+      "id": "bilibili:demo",
+      "enabled": true,
+      "profile": "bilibili-demo"
+    },
+    {
+      "platform": "kuaishou",
+      "name": "我的快手",
+      "handle": "demo",
+      "id": "kuaishou:demo",
+      "enabled": true,
+      "profile": "kuaishou-demo"
+    },
+    {
+      "platform": "dewu",
+      "name": "我的得物",
+      "handle": "demo",
+      "id": "dewu:demo",
+      "enabled": true,
+      "profile": "dewu-demo"
+    }
+  ],
+  "report": {
+    "enabled": true,
+    "times": [
+      "09:05",
+      "13:35"
+    ],
+    "window_hours": 12,
+    "grace_minutes": 120
+  }
+}

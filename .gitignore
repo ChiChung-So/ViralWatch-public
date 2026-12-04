@@ -1,0 +1,10 @@
+data/*.db
+data/*.db-shm
+data/*.db-wal
+logs/
+.chrome-viral/
+config.json
+data/cookies-*.json
+.chrome-profiles/
+__pycache__/
+*.pyc

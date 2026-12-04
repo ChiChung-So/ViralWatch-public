@@ -1,0 +1,88 @@
+{
+  "douyin": {
+    "adapter": "creator_center",
+    "label": "抖音",
+    "url": "https://creator.douyin.com/creator-micro/content/manage",
+    "link_pattern": "/(?:video|note)/([0-9]{6,})",
+    "post_url": "https://www.douyin.com/video/{id}",
+    "wait": 5,
+    "max_items": 40,
+    "json_filter": [
+      "content",
+      "manage",
+      "list",
+      "aweme",
+      "item"
+    ]
+  },
+  "kuaishou": {
+    "adapter": "creator_center",
+    "label": "快手",
+    "url": "https://cp.kuaishou.com/article/manage/video?status=0",
+    "link_pattern": "/(?:short-video|photo|fw/photo)/([A-Za-z0-9_-]{8,})",
+    "post_url": "https://www.kuaishou.com/short-video/{id}",
+    "wait": 8,
+    "max_items": 40,
+    "json_filter": [
+      "photo",
+      "feed",
+      "list",
+      "pcursor",
+      "vision"
+    ],
+    "note": "status=0 全部作品（status=2 是待发布，没有数据）"
+  },
+  "bilibili": {
+    "adapter": "bilibili_http",
+    "label": "B站",
+    "url": "https://space.bilibili.com/{handle}/video",
+    "link_pattern": "/video/(BV[A-Za-z0-9]{8,})",
+    "post_url": "https://www.bilibili.com/video/{id}",
+    "wait": 4,
+    "max_items": 40,
+    "note": "填 UID 免登录直连；被风控就改回 creator_center（需登录）"
+  },
+  "xiaohongshu": {
+    "adapter": "creator_center",
+    "label": "小红书",
+    "url": "https://creator.xiaohongshu.com/new/note-manager",
+    "link_pattern": "/(?:explore|discovery/item|note)/([A-Za-z0-9]{10,})",
+    "post_url": "https://www.xiaohongshu.com/explore/{id}",
+    "wait": 8,
+    "max_items": 40,
+    "json_filter": [
+      "note",
+      "manage",
+      "list",
+      "creator"
+    ]
+  },
+  "dewu": {
+    "adapter": "creator_center",
+    "label": "得物",
+    "url": "https://creator.dewu.com/manage",
+    "link_pattern": "/(?:article|content|detail|community)/([A-Za-z0-9_-]{6,})",
+    "wait": 8,
+    "max_items": 40,
+    "note": "得物只有视频动态能看到数据，图文帖子没有入口"
+  },
+  "weibo": {
+    "adapter": "creator_center",
+    "label": "微博",
+    "url": "https://weibo.com/u/{handle}",
+    "link_pattern": "/(?:detail|status)/([A-Za-z0-9]{6,})",
+    "post_url": "https://weibo.com/detail/{id}",
+    "wait": 5,
+    "max_items": 40,
+    "note": "待验证：微博阅读数只有博主本人可见，得用登录态"
+  },
+  "shipinhao": {
+    "adapter": "creator_center",
+    "label": "视频号",
+    "url": "https://channels.weixin.qq.com/platform/post/list",
+    "link_pattern": "/(?:post|detail)/([A-Za-z0-9_-]{6,})",
+    "wait": 6,
+    "max_items": 40,
+    "note": "待验证：视频号助手要微信扫码，会话经常掉，可能只能半自动"
+  }
+}
