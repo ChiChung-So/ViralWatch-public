@@ -444,6 +444,59 @@ def cmd_calibrate(cfg, args):
     return 0
 
 
+def cmd_calibrate_search(cfg, args):
+    """导出作品数据页的 JSON 样本，标定看后搜/搜索词字段。"""
+    from monitor import search_terms
+
+    platform = args.platform
+    scfg = cfg.get("search_terms") or {}
+    pcfg = (scfg.get("platforms") or {}).get(platform) or {}
+    if not pcfg.get("url"):
+        print(f"search_terms.platforms.{platform}.url 没配，先在配置里填作品数据页地址（{platform} 需带 {{id}}）")
+        return 1
+
+    runner = Runner(cfg)
+    rows = [r for r in _account_rows(cfg) if r["platform"] == platform]
+    if args.profile:
+        rows = [r for r in rows if r["profile"] == args.profile]
+    if not rows:
+        print(f"配置里没有 {platform} 的账号，先 add 一个")
+        return 1
+    account = rows[0]
+
+    post_id = args.post_id or ""
+    if not post_id:
+        conn = db.connect(cfg["db_path"])
+        row = conn.execute(
+            "SELECT post_id FROM posts WHERE account_id=? ORDER BY last_seen DESC LIMIT 1",
+            (account["id"],),
+        ).fetchone()
+        conn.close()
+        post_id = row["post_id"] if row else ""
+    if not post_id:
+        print("没找到作品 ID。先跑一次 once 采到作品，或用 --post-id 指定。")
+        return 1
+
+    print(f"用 profile {account['profile']} 打开 {platform} 作品 {post_id} 的数据页…")
+    try:
+        browser = runner.pool.acquire(account["profile"], headless=False)
+        os.makedirs("logs", exist_ok=True)
+        out = os.path.join("logs", f"calibrate-search-{platform}-{account['profile']}.json")
+        out = search_terms.calibrate(account, post_id, scfg, browser, out)
+    except Exception as exc:
+        print(f"❌ 标定失败：{exc}")
+        return 1
+    finally:
+        try:
+            runner.pool.kill_profile(account["profile"])
+        except Exception:
+            pass
+
+    print(f"\n样本 → {out}（发我看这个文件就能对症改 word_keys / count_keys）")
+    print("提示：需要登录态，Chrome 会弹窗，请先登录该平台再跑。")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="viralwatch", description="爆款哨兵")
     parser.add_argument("--config", default=None, help="配置文件路径")
@@ -495,6 +548,10 @@ def main() -> int:
     p_cal = sub.add_parser("calibrate", help="导出某平台页面样本")
     p_cal.add_argument("platform", choices=list(config.load_platforms().keys()) or ["douyin"])
     p_cal.add_argument("--profile", default=None, help="用哪个登录态去抓")
+    p_cal_search = sub.add_parser("calibrate-search", help="标定看后搜/搜索词字段")
+    p_cal_search.add_argument("platform", choices=list(config.load_platforms().keys()) or ["douyin"])
+    p_cal_search.add_argument("--profile", default=None, help="用哪个登录态去抓")
+    p_cal_search.add_argument("--post-id", default=None, help="标定的作品 ID，默认取最近一条")
 
     # 允许 --chrome-arg=xxx 出现在命令的任意位置（argparse 的全局参数只能写在子命令前，容易踩）
     raw = sys.argv[1:]
@@ -510,7 +567,8 @@ def main() -> int:
         "add": cmd_add, "rm": cmd_rm, "enable": cmd_enable, "disable": cmd_disable,
         "accounts": cmd_accounts, "login": cmd_login,
         "once": cmd_once, "run": cmd_run, "serve": cmd_serve, "status": cmd_status,
-        "test": cmd_test, "harvest": cmd_harvest, "chat": cmd_chat, "report": cmd_report, "webhook": cmd_webhook, "calibrate": cmd_calibrate,
+        "test": cmd_test, "harvest": cmd_harvest, "chat": cmd_chat, "report": cmd_report, "webhook": cmd_webhook,
+        "calibrate": cmd_calibrate, "calibrate-search": cmd_calibrate_search,
     }
     try:
         return handlers[args.cmd](cfg, args)

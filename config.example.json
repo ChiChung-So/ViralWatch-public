@@ -1,0 +1,231 @@
+{
+  "db_path": "data/viralwatch.db",
+  "poll_interval_sec": 300,
+  "jitter_sec": 45,
+  "web": {
+    "host": "127.0.0.1",
+    "port": 8946
+  },
+  "browser": {
+    "chrome": "",
+    "base_port": 9333,
+    "profile_root": ".chrome-profiles",
+    "max_concurrent": 1,
+    "idle_minutes": 5,
+    "headless": true,
+    "launch_timeout_sec": 90,
+    "args": [
+      "--no-sandbox"
+    ]
+  },
+  "notify": {
+    "feishu": {
+      "webhook": "",
+      "secret": "",
+      "dry_run": true
+    }
+  },
+  "rules": {
+    "abs_views_per_hour": 1000,
+    "baseline_multiple": 3.0,
+    "min_delta_views": 150,
+    "confirm_samples": 2,
+    "max_post_age_hours": 168,
+    "min_age_minutes": 15,
+    "min_window_seconds": 120,
+    "cooldown_minutes": 360,
+    "escalate_multiple": 1.6,
+    "daily_cap_per_account": 8
+  },
+  "accounts": [
+    {
+      "platform": "douyin",
+      "name": "抖音-示例号1",
+      "profile": "douyin-c1",
+      "handle": "",
+      "enabled": true,
+      "id": "douyin:抖音-公司-1"
+    },
+    {
+      "platform": "douyin",
+      "name": "抖音-示例号2",
+      "profile": "douyin-c2",
+      "handle": "",
+      "enabled": true,
+      "id": "douyin:抖音-公司-2"
+    },
+    {
+      "platform": "kuaishou",
+      "name": "快手-示例号1",
+      "profile": "kuaishou-c1",
+      "handle": "",
+      "enabled": true,
+      "note": "示例账号，按实际情况填写",
+      "id": "kuaishou:快手-公司-2"
+    },
+    {
+      "platform": "kuaishou",
+      "name": "快手-示例号2",
+      "profile": "kuaishou-p1",
+      "handle": "",
+      "enabled": true,
+      "note": "示例账号，按实际情况填写",
+      "id": "kuaishou:快手-公司-1"
+    },
+    {
+      "platform": "xiaohongshu",
+      "name": "小红书-示例号1",
+      "profile": "xhs-c1",
+      "handle": "",
+      "enabled": false,
+      "id": "xiaohongshu:小红书-公司-1",
+      "note": "公司小红书还没注册，暂不纳管"
+    },
+    {
+      "platform": "xiaohongshu",
+      "name": "小红书-示例号2",
+      "profile": "xhs-c2",
+      "handle": "",
+      "enabled": false,
+      "id": "xiaohongshu:小红书-公司-2",
+      "note": "公司小红书还没注册，暂不纳管"
+    },
+    {
+      "platform": "dewu",
+      "name": "得物-示例号1",
+      "profile": "dewu-c1",
+      "handle": "",
+      "enabled": true,
+      "id": "dewu:得物-公司-1"
+    },
+    {
+      "platform": "dewu",
+      "name": "得物-示例号2",
+      "profile": "dewu-c2",
+      "handle": "",
+      "enabled": true,
+      "id": "dewu:得物-公司-2"
+    },
+    {
+      "platform": "bilibili",
+      "name": "B站-示例号1",
+      "profile": "bili-c1",
+      "handle": "",
+      "enabled": true,
+      "id": "bilibili:B站-示例号1"
+    },
+    {
+      "platform": "bilibili",
+      "name": "B站-示例号2",
+      "profile": "bili-c2",
+      "handle": "",
+      "enabled": true,
+      "id": "bilibili:B站-示例号2"
+    }
+  ],
+  "report": {
+    "enabled": true,
+    "interval_minutes": 60,
+    "window_hours": 1,
+    "grace_minutes": 10
+  },
+  "texts": {
+    "enabled": true,
+    "max_age_hours": 72,
+    "refresh_hours": 6,
+    "max_posts_per_cycle": 2,
+    "max_comments": 100,
+    "max_danmaku": 1500,
+    "hotword_window_hours": 24,
+    "comment": {
+      "json_filter": [
+        "comment",
+        "reply",
+        "list"
+      ],
+      "comment_keys": [
+        "text",
+        "content",
+        "comment",
+        "commentText",
+        "desc"
+      ],
+      "min_count": 2,
+      "douyin": {
+        "wait": 5,
+        "scroll": 3,
+        "mobile": false
+      },
+      "kuaishou": {
+        "wait": 6,
+        "scroll": 2
+      },
+      "xiaohongshu": {
+        "wait": 6,
+        "scroll": 2
+      },
+      "dewu": {
+        "wait": 6,
+        "scroll": 2
+      }
+    }
+  },
+  "chatbot": {
+    "enabled": false,
+    "app_id": "",
+    "app_secret": "",
+    "chat_id": "",
+    "chat_name": "",
+    "poll_sec": 3
+  },
+  "platform_intervals": {
+    "douyin": 600,
+    "kuaishou": 600,
+    "xiaohongshu": 600,
+    "dewu": 900,
+    "weibo": 900,
+    "bilibili": 900
+  },
+  "poll_gap_sec": 6,
+  "risk_backoff_minutes": 30,
+  "bili_cookie_profile": "bili-c1",
+  "bili_auto_harvest": true,
+  "search_terms": {
+    "enabled": true,
+    "refresh_hours": 24,
+    "max_age_hours": 168,
+    "max_posts_per_cycle": 1,
+    "max_terms": 30,
+    "min_count": 10,
+    "hotword_window_hours": 168,
+    "panel_limit": 20,
+    "in_push": true,
+    "push_top": 8,
+    "word_keys": [
+      "word",
+      "keyword",
+      "search_word",
+      "query",
+      "term"
+    ],
+    "count_keys": [
+      "count",
+      "value",
+      "search_cnt",
+      "uv",
+      "search_count"
+    ],
+    "platforms": {
+      "douyin": {
+        "url": "https://creator.douyin.com/creator-micro/data/content/video/{id}",
+        "wait": 6,
+        "scroll": 1,
+        "json_filter": [
+          "search",
+          "flow",
+          "data"
+        ]
+      }
+    }
+  }
+}

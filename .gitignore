@@ -1,10 +1,36 @@
-data/*.db
-data/*.db-shm
-data/*.db-wal
-logs/
-.chrome-viral/
+# ===== 敏感配置：含飞书 webhook / 账号信息，绝不上传 =====
 config.json
-data/cookies-*.json
+config.demo.json
+
+# ===== 浏览器登录态：一机一密，且体积大 =====
 .chrome-profiles/
+.chrome-viral/
+data/cookies-*.json
+
+# ===== 独立 Chrome 二进制：205MB，用 setup-chrome 脚本按需下载 =====
+bin/chrome-win64/
+bin/chrome-win64.zip
+bin/chrome-mac/
+bin/chrome-linux64/
+
+# ===== SQLite 数据库与历史数据 =====
+data/*.db
+data/*.db-*
+data/*.db-wal
+data/*.db-shm
+logs/
+
+# ===== 系统临时文件 =====
 __pycache__/
-*.pyc
+*.py[cod]
+.DS_Store
+._*
+__MACOSX/
+
+# ===== 运行环境 =====
+venv/
+.venv/
+*.log
+
+# ===== 本机私有启动脚本（与项目无关）=====
+start-uuremote-autostart.vbs

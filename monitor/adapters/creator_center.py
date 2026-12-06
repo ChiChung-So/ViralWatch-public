@@ -29,7 +29,8 @@ TITLE_KEYS = ("title", "desc", "description", "caption", "content", "note_title"
 ID_KEYS = (
     "item_id", "itemId", "note_id", "noteId", "aweme_id", "awemeId", "photo_id",
     "photoId", "content_id", "contentId", "bvid", "video_id", "videoId",
-    "noteIdStr", "awemeIdStr", "id",
+    "noteIdStr", "awemeIdStr", "work_id", "workId", "publish_id", "publishId",
+    "id",
 )
 TIME_KEYS = ("create_time", "createTime", "publish_time", "publishTime", "created_at",
              "createdAt", "publish_date", "gmt_create", "time", "post_time",
@@ -130,16 +131,32 @@ def _walk_records(node: Any, out: List[Dict], depth: int = 0) -> None:
             _walk_records(item, out, depth + 1)
 
 
+def _id_from_url(url: str, link_pattern: str) -> Optional[str]:
+    """JSON 里没有 id 字段时，从接口/页面 URL 里抠出作品 ID。"""
+    if not url or not link_pattern:
+        return None
+    try:
+        m = re.search(link_pattern, url)
+        return m.group(1) if m else None
+    except re.error:
+        return None
+
+
 def _from_network(captured: List[Dict], link_pattern: str) -> List[Dict]:
     """从抓到的 JSON 里抽作品。按播放量降序去重。"""
-    records: List[Dict] = []
+    records: List[tuple] = []
     for entry in captured:
-        _walk_records(entry.get("json"), records)
+        found: List[Dict] = []
+        _walk_records(entry.get("json"), found)
+        for rec in found:
+            records.append((rec, entry.get("url")))
 
     posts: List[Dict] = []
     seen = set()
-    for rec in records:
+    for rec, src_url in records:
         raw_id = _first(rec, ID_KEYS)
+        if raw_id in (None, ""):
+            raw_id = _id_from_url(str(src_url or ""), link_pattern)
         title = _first(rec, TITLE_KEYS)
         stat = _stat_of(rec)
         views = _num(_first(rec, VIEW_KEYS)) if any(k in rec for k in VIEW_KEYS) else None
@@ -243,6 +260,79 @@ def _merge(primary: List[Dict], secondary: List[Dict]) -> List[Dict]:
     return list(merged.values())
 
 
+_METRIC_PATTERNS = (
+    # 详情页是「播放量 \n 5943」这种标签独占一行、数字在下一行的排版，
+    # 列表页是「播放 5943」。两种都要认：标签后允许「量」字和任意空白（含换行）。
+    # 详情页会把数字和「万」拆成两行（「1.57\n万」），故单位前也允许空白
+    ("plays", r"播放(?:量)?\s*([\d.]+)\s*([万亿wW]?)", "count2"),
+    ("likes", r"点赞(?:量)?\s*([\d.]+)\s*([万亿wW]?)", "count2"),
+    ("comments", r"评论(?:量)?\s*([\d.]+)\s*([万亿wW]?)", "count2"),
+    ("shares", r"分享(?:量)?\s*([\d.]+)\s*([万亿wW]?)", "count2"),
+    ("collects", r"收藏(?:量)?\s*([\d.]+)\s*([万亿wW]?)", "count2"),
+    ("danmaku", r"弹幕(?:量)?\s*([\d.]+)\s*([万亿wW]?)", "count2"),
+    ("fans", r"(?:吸粉量|涨粉量|新增粉丝)\s*([\d.]+[万亿wW]?)", "count"),
+    ("fans_lost", r"脱粉量\s*([\d.]+[万亿wW]?)", "count"),
+    ("fans_play_ratio", r"粉丝播放占比\s*([\d.]+)\s*%", "pct"),
+    ("like_rate", r"点赞率\s*([\d.]+)\s*%", "pct"),
+    ("uninterested_rate", r"不感兴趣率\s*([\d.]+)\s*%", "pct"),
+    ("cover_ctr", r"封面点击率\s*([\d.]+)\s*%", "pct"),
+    ("avg_play_ratio", r"平均播放占比\s*([\d.]+)\s*%", "pct"),
+    ("bounce_2s", r"2(?:秒|s)跳出率\s*([\d.]+)\s*%", "pct"),
+    ("reach_5s", r"5秒达成率\s*([\d.]+)\s*%", "pct"),
+    ("finish_rate", r"完播率\s*([\d.]+)\s*%", "pct"),
+    ("avg_play_time", r"平均播放时长\s*([\d.]+)\s*(秒|s)?", "raw"),
+)
+
+
+def _metric_value(key: str, pattern: str, kind: str, text: str):
+    """按 _METRIC_PATTERNS 的一条规则解析；返回 (key, value) 或 None。"""
+    m = re.search(pattern, text or "")
+    if not m:
+        return None
+    if kind in ("count", "count2"):
+        raw = m.group(1) + (m.group(2) if kind == "count2" and m.lastindex and m.lastindex >= 2 else "")
+        return key, parse_count(raw) or 0
+    if kind == "pct":
+        try:
+            return key, round(float(m.group(1)), 2)
+        except ValueError:
+            return None
+    return key, m.group(1) + (m.group(2) or "")
+
+
+def _metrics_from_body(body: str, title: str) -> Dict:
+    """从作品列表页可见文字里抠单条作品的明细指标（后台没有公开 API）。"""
+    if not body or not title:
+        return {}
+    t = str(title).strip()
+    pos = -1
+    for n in (40, 30, 20, 12, 8):
+        if len(t) < n:
+            continue
+        pos = body.find(t[:n])
+        if pos >= 0:
+            break
+    if pos < 0:
+        return {}
+    chunk = body[pos:pos + 900]
+    out: Dict = {}
+    for key, pattern, kind in _METRIC_PATTERNS:
+        got = _metric_value(key, pattern, kind, chunk)
+        if got:
+            out[got[0]] = got[1]
+    return out
+
+
+def metrics_from_text(body: str) -> Dict:
+    """整页扫描指标（用于作品详情页；列表页请用 _metrics_from_body 按标题定位）。"""
+    out: Dict = {}
+    for key, pattern, kind in _METRIC_PATTERNS:
+        got = _metric_value(key, pattern, kind, body)
+        if got:
+            out[got[0]] = got[1]
+    return out
+
+
 class CreatorCenterAdapter(Adapter):
     def __init__(self, platform: str, profile: Dict):
         self.platform = platform
@@ -290,6 +380,10 @@ class CreatorCenterAdapter(Adapter):
                     p["url"] = href.replace("{id}", p["post_id"])
             dom_posts = _from_dom(payload, link_pattern, self.platform)
             posts = _merge(net_posts, dom_posts)
+            for p in posts:
+                extra = _metrics_from_body(body, p.get("title") or "")
+                if extra:
+                    p["metrics"] = extra
 
             if not posts:
                 # 认不到作品时先判断是不是没登录：登录墙的页面特征是「扫码登录 / 立即登录」

@@ -6,15 +6,18 @@
 from __future__ import annotations
 
 import os
-import resource
+try:
+    import resource  # Unix 专有：macOS / Linux 用
+except ImportError:  # Windows 没有这个模块，内存统计降级处理
+    resource = None
 import sys
 import threading
 import time
 import traceback
 from typing import Dict, List, Optional
 
-from . import adapters, config, db, detect, digest, notify, texts
-from .browser import BrowserPool
+from . import adapters, config, db, detect, digest, notify, search_terms, texts
+from .browser import BrowserPool, synchronized, DEEP_TASK_ACTIVE
 from .util import fmt_ts, now_ts
 
 
@@ -26,9 +29,12 @@ def ensure_accounts(conn, cfg: Dict) -> None:
         record["id"] = config.account_id(record)
         ids.append(record["id"])
         db.upsert_account(conn, record)
+    # 即使 ids 为空也要清库：配置全删光时不能让旧账号留在库里（面板从库里读）
     if ids:
         marks = ",".join("?" * len(ids))
         conn.execute(f"DELETE FROM accounts WHERE id NOT IN ({marks})", ids)
+    else:
+        conn.execute("DELETE FROM accounts")
     conn.commit()
 
 
@@ -205,7 +211,12 @@ class Runner:
             record.update({"id": pid, "account_id": account["id"], "platform": account["platform"]})
 
             prev = db.last_samples(self.conn, pid, 1)
+            # 平台偶尔会吐一帧 views=0 的脏数据。记进去会让下一轮 dv 虚增、算出离谱增速。
+            if prev and int(prev[0]["views"] or 0) > 0 and int(record.get("views") or 0) <= 0:
+                continue
             db.upsert_post(self.conn, record, ts)
+            if record.get("metrics"):
+                db.upsert_post_metrics(self.conn, pid, record["metrics"], ts)
             if prev and prev[0]["ts"] == ts:
                 continue  # 同一秒重复采集，不重复记点
             db.add_sample(self.conn, pid, ts, record)
@@ -222,8 +233,17 @@ class Runner:
         self.conn.commit()
         return alerts
 
+    def _pid_for(self, account: Dict, post: Dict) -> str:
+        """作品在库里的主键；去重并到同标题那条时跟着对齐。"""
+        pid = f"{account['id']}:{post['post_id']}"
+        twin = self.conn.execute(
+            "SELECT id FROM posts WHERE account_id=? AND title=? LIMIT 1",
+            (account["id"], (post.get("title") or "").strip()),
+        ).fetchone()
+        return twin["id"] if twin else pid
+
     # ---------- 评论 / 弹幕 ----------
-    def collect_texts(self, account: Dict, snapshot) -> int:
+    def collect_texts(self, account: Dict, snapshot, browser=None) -> int:
         tcfg = self.cfg.get("texts") or {}
         if not tcfg.get("enabled", True):
             return 0
@@ -239,18 +259,11 @@ class Runner:
             born = post.get("published_at") or now
             if now - born > max_age:
                 continue
-            pid = f"{account['id']}:{post['post_id']}"
-            # 去掉重复行后，作品的 id 可能已经并到「同标题」那条上，这里跟着对齐
-            twin = self.conn.execute(
-                "SELECT id FROM posts WHERE account_id=? AND title=? LIMIT 1",
-                (account["id"], (post.get("title") or "").strip()),
-            ).fetchone()
-            if twin:
-                pid = twin["id"]
+            pid = self._pid_for(account, post)
             if now - db.last_text_ts(self.conn, pid) < refresh:
                 continue
             try:
-                got = texts.collect(account, post, tcfg)
+                got = texts.collect(account, post, tcfg, browser=browser)
             except Exception as exc:
                 print(f"  💬 评论/弹幕采集失败 {post.get('post_id')}: {exc}", flush=True)
                 continue
@@ -261,6 +274,41 @@ class Runner:
                 added += db.add_texts(self.conn, pid, kind, items, now)
             print(f"  💬 {post.get('title', '')[:18]} 收评论 {len(got.get('comments') or [])} / "
                   f"弹幕 {len(got.get('danmaku') or [])}（新 {added}）", flush=True)
+        self.conn.commit()
+        return added
+
+    # ---------- 看后搜 / 流量来源搜索词 ----------
+    def collect_search_terms(self, account: Dict, snapshot, browser=None) -> int:
+        scfg = self.cfg.get("search_terms") or {}
+        if not scfg.get("enabled", True):
+            return 0
+        if browser is None or not getattr(browser, "alive", lambda: False)():
+            return 0
+        max_age = float(scfg.get("max_age_hours", 168)) * 3600
+        refresh = float(scfg.get("refresh_hours", 24)) * 3600
+        budget = int(scfg.get("max_posts_per_cycle", 1))
+        now = now_ts()
+        added = 0
+
+        for post in snapshot.posts:
+            if budget <= 0:
+                break
+            born = post.get("published_at") or now
+            if now - born > max_age:
+                continue
+            pid = self._pid_for(account, post)
+            if now - db.last_search_term_ts(self.conn, pid) < refresh:
+                continue
+            try:
+                terms = search_terms.collect(account, post, scfg, browser)
+            except Exception as exc:
+                print(f"  🔍 看后搜采集失败 {post.get('post_id')}: {exc}", flush=True)
+                continue
+            if not terms:
+                continue
+            budget -= 1
+            added += db.add_search_terms(self.conn, pid, terms, now)
+            print(f"  🔍 {post.get('title', '')[:18]} 收搜索词 {len(terms)} 个", flush=True)
         self.conn.commit()
         return added
 
@@ -284,6 +332,24 @@ class Runner:
         except Exception:
             return self.cfg
 
+    def _attach_search_terms(self, alert: Dict) -> None:
+        """预警推送前，把这条作品的看后搜关键词占比挂到 alert 上。
+
+        受 search_terms.in_push 开关控制（默认开）；库里没数据就不挂，卡片不显示该区块。
+        """
+        scfg = self.cfg.get("search_terms") or {}
+        if scfg.get("in_push") is False:
+            return
+        try:
+            terms = db.search_terms_for_post(
+                self.conn, alert.get("post_id") or "", limit=int(scfg.get("push_top", 8))
+            )
+            if terms.get("terms"):
+                alert["search_terms"] = terms
+                alert["search_terms_limit"] = int(scfg.get("push_top", 8))
+        except Exception:
+            pass  # 看后搜是增强信息，查询失败不影响主预警
+
     def dispatch(self, alert: Dict) -> bool:
         if self._over_daily_cap(alert["account_id"]):
             self.stats["alerts_skipped"] += 1
@@ -291,6 +357,7 @@ class Runner:
             print(f"  ⏸  {alert['account_name']} 今日推送已满额，这条只记不推", flush=True)
             return False
 
+        self._attach_search_terms(alert)
         ok, message, payload = notify.notify(self._fresh_notify_cfg(), alert)
         db.record_alert(
             self.conn,
@@ -308,7 +375,11 @@ class Runner:
         return ok
 
     # ---------- 一轮 ----------
+    @synchronized
     def cycle(self, verbose: bool = True, force: bool = False) -> Dict:
+        """采一轮。整轮加锁：面板「立即采集」和常驻轮询可能在不同线程同时进来，
+        不串行就会两边抢同一批 profile，互相 kill 掉对方正在用的 Chrome。
+        """
         started = now_ts()
         self._maybe_reload_config()
         now = time.time()
@@ -351,9 +422,19 @@ class Runner:
                 summary["alerts"] += 1
                 self.dispatch(alert)
             try:
-                self.collect_texts(account, snapshot)
+                # poll 里的浏览器还活着（finally 才关），复用它采评论/看后搜，
+                # 不再重新 acquire —— 否则每个号要重启一次 Chrome，4GB 机器扛不住。
+                browser = None
+                try:
+                    browser = self.pool.browser_for(account.get("profile"))
+                    if not browser.alive():
+                        browser = None
+                except Exception:
+                    browser = None
+                self.collect_texts(account, snapshot, browser=browser)
+                self.collect_search_terms(account, snapshot, browser=browser)
             except Exception as exc:
-                print(f"  💬 采集评论出错：{type(exc).__name__}: {exc}", flush=True)
+                print(f"  💬 采集评论/看后搜出错：{type(exc).__name__}: {exc}", flush=True)
             finally:
                 # 这个号采完立刻关掉它的浏览器。
                 # 以前是等整轮结束才统一关，一轮里 8 个号就会同时挂着 8 个 Chrome，
@@ -382,6 +463,8 @@ class Runner:
             from_ts = now - 60
 
         data = digest.build_digest(self.conn, from_ts, now)
+        if (self.cfg.get("search_terms") or {}).get("in_push") is False:
+            data["latest_terms"] = None
         card = digest.render_card(data, sample=sample)
         ok, message = notify.notify_card(self._fresh_notify_cfg(), card, tag="report")
         stamp = time.strftime("%H:%M", time.localtime(now))
@@ -441,10 +524,35 @@ class Runner:
         return False
 
     def mem_mb(self) -> float:
-        """本进程峰值常驻内存（MB）。macOS 的 ru_maxrss 是字节，Linux 是 KB。"""
-        raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return round(raw / (1024 * 1024) if sys.platform == "darwin" else raw / 1024, 1)
+        """本进程峰值常驻内存（MB）。macOS 的 ru_maxrss 是字节，Linux 是 KB，Windows 降级用当前进程 RSS。"""
+        if resource is not None:
+            raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            return round(raw / (1024 * 1024) if sys.platform == "darwin" else raw / 1024, 1)
+        try:
+            import ctypes
+            from ctypes import wintypes
 
+            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t),
+                            ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t),
+                            ("PeakPagefileUsage", ctypes.c_size_t)]
+
+            counters = PROCESS_MEMORY_COUNTERS()
+            counters.cb = ctypes.sizeof(counters)
+            h = ctypes.windll.kernel32.GetCurrentProcess()
+            if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(counters), counters.cb):
+                return round(counters.PeakWorkingSetSize / (1024 * 1024), 1)
+        except Exception:
+            pass
+        return 0.0
+
+    @synchronized
     def maybe_harvest_bili(self) -> None:
         """启动时如果还没借到 B站 登录 cookie，就试着从配置的 profile 里读一次。"""
         if not self.cfg.get("bili_auto_harvest", False):
@@ -460,7 +568,7 @@ class Runner:
             age = cookie_store.age_hours(profile, self.cfg)
             if age is not None and age < 12:
                 return
-            jar = cookie_store.harvest(profile, self.cfg)
+            jar = cookie_store.harvest(profile, self.cfg, pool=self.pool)
             if cookie_store.is_logged_in(jar):
                 cookie_store.save(profile, jar, self.cfg)
                 print(f"🍪 已借用 {profile} 的 B站 登录态（{len(jar)} 个 cookie）", flush=True)
@@ -499,6 +607,10 @@ class Runner:
 
         while True:
             try:
+                # 面板正在跑逐条深采时，本轮跳过，把 Chrome 让给它（避免排队卡死）
+                if DEEP_TASK_ACTIVE.is_set():
+                    time.sleep(5)
+                    continue
                 self.maybe_send_report()
                 summary = self.cycle()
                 self.stats["mem_mb"] = self.mem_mb()

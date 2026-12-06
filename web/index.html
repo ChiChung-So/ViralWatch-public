@@ -19,7 +19,7 @@
   a { color: inherit; text-decoration: none; }
   a:hover { text-decoration: underline; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 64px; }
-  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
   .logo { font-size: 21px; font-weight: 700; letter-spacing: .5px; }
   .logo span { color: var(--hot); }
   .live { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; }
@@ -30,30 +30,120 @@
   .btn {
     background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
     padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    transition: border-color .15s, background .15s;
   }
   .btn:hover { border-color: #3a4353; background: #222834; }
-  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: rgba(91,140,255,.14); border-color: rgba(91,140,255,.4); color: #a9c2ff; }
+  .btn.primary:hover { background: rgba(91,140,255,.24); }
+  .btn.sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+  .btn.danger { color: #ff9a9a; border-color: rgba(239,68,68,.35); }
+
+  /* 一键操作台 */
+  .console { background: linear-gradient(135deg, #171d29, #141821); border: 1px solid #2b3446;
+             border-radius: 14px; padding: 15px 17px; margin-bottom: 18px; }
+  .console .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .console h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .3px; }
+  .console .hint { color: var(--muted); font-size: 11.5px; }
+  .chrome-state { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px;
+                  padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+  .chrome-state.ok { color: var(--ok); border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.08); }
+  .chrome-state.bad { color: var(--warn); border-color: rgba(234,179,8,.3); background: rgba(234,179,8,.08); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .taskbar { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line);
+             display: flex; align-items: center; gap: 10px; font-size: 12px; min-height: 30px; }
+  .taskbar .spin { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent);
+                   border-radius: 50%; animation: spin .8s linear infinite; display: none; }
+  .taskbar.busy .spin { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .taskbar .tmsg { color: var(--muted); }
+  .taskbar .tmsg.error { color: #ff9a9a; }
+  .taskbar .tmsg.done { color: var(--ok); }
+  .taskbar .tmsg.warn { color: var(--warn); }
+
+  /* 账号卡片 */
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 15px 16px; }
   .card .k { color: var(--muted); font-size: 12px; letter-spacing: .3px; }
   .card .v { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .card .v.hot { color: var(--hot); }
-  .accounts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .accounts { margin-bottom: 18px; }
+  .pgroup { margin-bottom: 13px; }
+  .pgroup-head { display: flex; align-items: center; gap: 9px; padding: 2px 3px 7px; }
+  .pgroup-head .pname { font-weight: 600; font-size: 13.5px; }
+  .pgroup-head .pcount { color: var(--muted); font-size: 11.5px; }
+  .pgroup-head .pon { color: var(--ok); font-size: 11.5px; }
+  .pgroup-head .poff { color: var(--muted); font-size: 11.5px; }
+  .pgroup-head .pall { margin-left: auto; display: none; }
+  .accounts.picking .pgroup-head .pall { display: inline-flex; }
+  .pgroup-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (max-width: 900px) { .pgroup-cards { grid-template-columns: 1fr; } }
   .chip {
-    display: inline-flex; align-items: center; gap: 8px; background: var(--panel);
-    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12.5px;
+    display: flex; align-items: center; gap: 8px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 12.5px;
   }
-  .chip .name { color: var(--text); }
-  .chip .meta { color: var(--muted); }
-  .pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid transparent; }
+  .chip .name { color: var(--text); font-weight: 600; min-width: 90px; }
+  a.name.home-link { cursor: pointer; text-decoration: none; border-bottom: 1px dashed transparent; }
+  a.name.home-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .chip .meta { color: var(--muted); flex: 1; font-size: 11.5px; }
+  .pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
   .pill.ok { color: var(--ok); background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.28); }
   .pill.needs_login { color: var(--warn); background: rgba(234,179,8,.1); border-color: rgba(234,179,8,.28); }
   .pill.error { color: var(--bad); background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.28); }
   .pill.idle { color: var(--muted); background: rgba(136,145,163,.1); border-color: rgba(136,145,163,.25); }
+  .chip .ops { display: flex; gap: 4px; }
+  .chip.sel { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.07); }
+  .chip .pick { display: none; align-items: center; cursor: pointer; color: var(--bad); }
+  .accounts.picking .chip .pick { display: inline-flex; }
+  .accounts.picking .chip { cursor: pointer; }
+  .accounts.picking .chip .ops { display: none; }
+  .pick input { width: 15px; height: 15px; accent-color: var(--bad); cursor: pointer; }
+  .bulkbar { display: none; align-items: center; gap: 10px; margin: -6px 0 14px;
+             padding: 9px 12px; background: rgba(239,68,68,.07);
+             border: 1px solid rgba(239,68,68,.28); border-radius: 10px; font-size: 12.5px; }
+  .bulkbar.on { display: flex; }
+  .bulkbar .cnt { color: #ff9a9a; font-weight: 600; }
+  .filterbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0 0 12px; }
+  .filterbar .flabel { color: var(--muted); font-size: 12px; margin-right: 2px; }
+  .filterbar .pf { padding: 5px 11px; font-size: 12px; border-radius: 999px; cursor: pointer;
+                   border: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+  .filterbar .pf:hover { border-color: var(--accent); color: var(--text); }
+  .filterbar .pf.on { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .detail-panel .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+                               gap: 8px; padding: 14px 16px 6px; }
+  .detail-panel .metric { background: var(--panel-2); border: 1px solid var(--line);
+                          border-radius: 9px; padding: 10px 11px; }
+  .detail-panel .metric .mk { color: var(--muted); font-size: 11px; }
+  .detail-panel .metric .mv { font-size: 18px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .detail-panel .metric .mv.pct { color: var(--accent); }
+  .detail-panel .detail-note { color: var(--muted); font-size: 11.5px; padding: 8px 16px 14px; }
+  .detail-panel .detail-empty { padding: 22px 16px; color: var(--muted); font-size: 12.5px; }
+  .acctable-wrap { padding: 6px 16px 16px; overflow-x: auto; }
+  .acctable { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+  .acctable th { color: var(--muted); font-weight: 600; text-align: right; padding: 7px 9px;
+                 border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  .acctable th:first-child, .acctable td:first-child { text-align: left; }
+  .acctable td { text-align: right; padding: 7px 9px; border-bottom: 1px solid var(--line);
+                 font-variant-numeric: tabular-nums; }
+  .acctable tr:hover td { background: var(--panel-2); }
+  .acctable .ttl { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acctable .pct { color: var(--accent); }
+  .acctable .none { color: var(--muted); font-size: 11px; }
+
   .grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 14px; align-items: start; }
   @media (max-width: 900px) { .grid, .cards { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 620px) { .grid, .cards { grid-template-columns: 1fr; } }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .panel h2 { margin: 0; padding: 13px 16px; font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); letter-spacing: .4px; }
+  .panel h2.rank-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sortbar { display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0; }
+  .sortbar select, .sorth { background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+                            border-radius: 6px; padding: 4px 7px; font-size: 11.5px; cursor: pointer; }
+  .sortbar select:hover, .sorth:hover { border-color: var(--accent); }
+  .sorth { min-width: 28px; font-size: 13px; line-height: 1.2; }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: var(--text); }
+  th.sorted { color: var(--accent); }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   td { padding: 10px 12px; border-bottom: 1px solid rgba(38,44,56,.6); font-size: 13px; vertical-align: middle; }
@@ -74,9 +164,42 @@
   .empty code { background: var(--panel-2); padding: 2px 6px; border-radius: 5px; color: #c9d1e2; }
   .bar { height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; margin-top: 5px; }
   .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--warm), var(--hot)); }
+  .wordgrid { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
+  .word { display: inline-flex; align-items: center; gap: 7px; background: var(--panel-2);
+          border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; font-size: 12.5px; }
+  .word .w { color: var(--text); }
+  .word .c { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .word .rank { color: var(--hot); font-size: 11px; font-weight: 700; min-width: 14px; }
+  .wordgrid .sub { width: 100%; color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+  .terms { padding: 6px 16px 12px; }
+  .termrow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(38,44,56,.6); }
+  .termrow:last-child { border-bottom: 0; }
+  .termrow .tw { flex: 0 0 auto; min-width: 92px; font-size: 13px; }
+  .termrow .tbar { flex: 1; height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .termrow .tbar i { display: block; height: 100%; background: var(--accent); }
+  .termrow .tc { flex: 0 0 auto; color: var(--warm); font-variant-numeric: tabular-nums; font-size: 12.5px; min-width: 60px; text-align: right; }
   footer { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.9; }
-  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #232a36; border: 1px solid #39435a; padding: 10px 18px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #232a36;
+           border: 1px solid #39435a; padding: 10px 18px; border-radius: 10px; font-size: 13px;
+           opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 50; max-width: 80vw; }
   .toast.on { opacity: 1; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
+           align-items: center; justify-content: center; z-index: 60; }
+  .modal.on { display: flex; }
+  .modal .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+                padding: 22px 24px; width: min(480px, 90vw); }
+  .modal h3 { margin: 0 0 10px; font-size: 16px; }
+  .modal p { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 0 0 16px; }
+  .modal .foot { display: flex; justify-content: flex-end; gap: 8px; }
+  .modal .box.wide { width: min(720px, 92vw); max-height: 84vh; display: flex; flex-direction: column; }
+  .trash-list { overflow: auto; margin-bottom: 16px; flex: 1; min-height: 60px; }
+  .trash-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px;
+                background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; }
+  .trash-item .ti-name { color: var(--text); font-weight: 600; min-width: 110px; }
+  .trash-item .ti-meta { color: var(--muted); flex: 1; }
+  .trash-item .ti-ops { display: flex; gap: 5px; }
+  .trash-empty { color: var(--muted); text-align: center; padding: 26px 0; font-size: 13px; }
+  #trashCnt { color: var(--warn); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -88,6 +211,56 @@
     <button class="btn" id="testBtn">发条测试消息</button>
   </header>
 
+  <div class="panel detail-panel">
+    <h2>单条作品数据分析 <span class="sortbar">
+      <select id="detailAccount" title="选账号"></select>
+      <select id="detailPost" title="选作品"></select>
+      <button class="btn sm" id="actDetail">📊 读取数据</button>
+      <button class="btn sm primary" id="actDeepCollect" title="逐条点进详情页，抓完整指标（较慢）">🔬 深度采集全部（逐条详情页）</button>
+      <button class="btn sm" id="actCollectAccount" title="只采列表页，快但指标少">⚡ 快速采集</button>
+    </span></h2>
+    <div class="detail-empty" id="detailEmpty">选账号和作品后点「读取数据」看单条明细；点「一键采集该号全部作品」可采集整号并列出全部指标。</div>
+    <div id="detailBody" style="display:none">
+      <div class="metric-grid" id="metricGrid"></div>
+      <div class="detail-note" id="detailNote"></div>
+    </div>
+    <div class="acctable-wrap" id="acctableWrap" style="display:none">
+      <div class="detail-note" id="acctableNote" style="padding:6px 0 8px"></div>
+      <table class="acctable"><thead><tr>
+        <th>作品</th><th>播放</th><th>增速/时</th><th>点赞</th><th>评论</th><th>分享</th>
+        <th>收藏</th><th>封面点击率</th><th>平均播放</th><th>2秒跳出</th><th>完播率</th>
+        <th>点赞率</th><th>不感兴趣率</th><th>粉播占比</th><th>涨粉</th>
+      </tr></thead><tbody id="acctableBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- 一键操作台 -->
+  <div class="console">
+    <div class="top">
+      <h2>⚡ 一键操作台</h2>
+      <span class="chrome-state bad" id="chromeState">检测 Chrome…</span>
+      <span class="hint" id="chromeHint">独立实例，不影响你正在用的 Chrome</span>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="actOnce">🔄 立即采集一轮</button>
+      <button class="btn" id="actRefresh">↻ 刷新面板</button>
+      <button class="btn" id="actCal">🎯 页面标定</button>
+      <button class="btn" id="actCalSearch">🔍 看后搜标定</button>
+      <span style="width:8px"></span>
+      <button class="btn" id="actLogs">📁 日志目录</button>
+      <button class="btn" id="actData">💾 数据目录</button>
+      <button class="btn" id="actConfig">⚙️ 配置文件</button>
+      <span style="width:8px"></span>
+      <button class="btn primary" id="actAddAccount">➕ 新增账号</button>
+      <button class="btn danger" id="actBulk">🗑️ 批量删除</button>
+      <button class="btn" id="actTrash">♻️ 回收站 <span id="trashCnt" class="cnt">0</span></button>
+    </div>
+    <div class="taskbar" id="taskbar">
+      <span class="spin"></span>
+      <span class="tmsg" id="taskMsg">就绪。登录每个账号请点下面账号卡片的「登录」。</span>
+    </div>
+  </div>
+
   <div class="cards">
     <div class="card"><div class="k">监控中账号</div><div class="v" id="kAccounts">—</div></div>
     <div class="card"><div class="k">在盯作品</div><div class="v" id="kPosts">—</div></div>
@@ -95,22 +268,130 @@
     <div class="card"><div class="k">最高增速</div><div class="v" id="kTop">—</div></div>
   </div>
 
+  <div class="filterbar" id="filterbar"></div>
+  <div class="bulkbar" id="bulkbar">
+    <span>已选 <span class="cnt" id="bulkCnt">0</span> 个账号</span>
+    <button class="btn sm" id="bulkAll">全选</button>
+    <button class="btn sm" id="bulkNone">全不选</button>
+    <button class="btn sm danger" id="bulkGo">删除选中</button>
+    <button class="btn sm" id="bulkCancel">取消</button>
+  </div>
   <div class="accounts" id="accounts"></div>
 
   <div class="grid">
     <div class="panel">
-      <h2>增速榜（播放/小时）</h2>
+      <h2 class="rank-head">
+        <span>作品榜</span>
+        <span class="sortbar">
+          <select id="postPlatform" title="只看某个平台的数据"></select>
+        </span>
+        <span class="sortbar">
+          <select id="sortKey" title="排序依据">
+            <option value="vph">↗ 实时增速</option>
+            <option value="views">▶ 播放量</option>
+            <option value="peak_vph">⚡ 峰值增速</option>
+            <option value="published_at">📅 发布时间</option>
+            <option value="first_seen">🕐 首次发现</option>
+            <option value="age_h">⏳ 作品年龄</option>
+            <option value="title">🔤 标题</option>
+          </select>
+          <button class="sorth" id="sortDir" title="切换升序/降序">↓</button>
+        </span>
+      </h2>
       <div id="posts"></div>
     </div>
     <div class="panel">
-      <h2>预警记录</h2>
+      <h2>预警记录 <span class="sortbar"><select id="alertPlatform" title="只看某个平台的预警"></select></span></h2>
       <div class="feed" id="alerts"></div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="panel">
+      <h2>评论区热词 <span class="sortbar"><select id="hotPlatform" title="只看某个平台的热词"></select></span> <span id="hotMeta" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="wordgrid" id="hotwords"></div>
+    </div>
+    <div class="panel">
+      <h2>看后搜 · 流量来源搜索词</h2>
+      <div class="terms" id="searchTerms"></div>
     </div>
   </div>
 
   <footer id="footer"></footer>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- 新增账号弹窗 -->
+<div class="modal" id="addModal">
+  <div class="box">
+    <h3>➕ 新增账号</h3>
+    <p>添加一个平台账号。加完后点账号卡片的「登录」完成登录态绑定。</p>
+    <label style="display:block;margin-bottom:10px;font-size:12.5px">
+      平台：<select id="addPlatform" style="width:100%;margin-top:5px;padding:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px"></select>
+    </label>
+    <label style="display:block;margin-bottom:10px;font-size:12.5px">
+      账号名（自己起，方便认）：<input id="addName" placeholder="例如：视频号-公司主号" style="width:100%;margin-top:5px;padding:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px" />
+    </label>
+    <label style="display:block;margin-bottom:10px;font-size:12.5px">
+      登录态目录 profile（留空自动编号）：<input id="addProfile" placeholder="例如：sph-c1" style="width:100%;margin-top:5px;padding:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px" />
+    </label>
+    <label style="display:block;margin-bottom:14px;font-size:12.5px">
+      handle（只有 B站填 UID，其他留空）：<input id="addHandle" placeholder="" style="width:100%;margin-top:5px;padding:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px" />
+    </label>
+    <div id="addNote" style="color:var(--warn);font-size:11.5px;margin-bottom:12px"></div>
+    <div class="foot">
+      <button class="btn" id="addCancel">取消</button>
+      <button class="btn primary" id="addConfirm">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 改名弹窗 -->
+<div class="modal" id="renameModal">
+  <div class="box">
+    <h3>✏️ 改账号名字</h3>
+    <p>只改显示名，账号 ID 和历史数据都保持不变，采集不受影响。</p>
+    <label style="display:block;margin-bottom:14px;font-size:12.5px">
+      新名字：<input id="renameInput" maxlength="60" placeholder="例如：B站-公司主号"
+              style="width:100%;margin-top:5px;padding:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px" />
+    </label>
+    <div id="renameNote" style="color:var(--warn);font-size:11.5px;margin-bottom:12px"></div>
+    <div class="foot">
+      <button class="btn" id="renameCancel">取消</button>
+      <button class="btn primary" id="renameConfirm">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 回收站弹窗 -->
+<div class="modal" id="trashModal">
+  <div class="box wide">
+    <h3>♻️ 回收站</h3>
+    <p>删掉的账号先放这里，随时可以<strong>恢复</strong>。浏览器登录态目录（profile）一直保留，恢复后不用重新扫码。<br>
+      要真正删掉，点「彻底删除」——<strong>再点一次确认</strong>才会执行，只删配置，历史数据和登录态仍保留。</p>
+    <div id="trashList" class="trash-list"></div>
+    <div class="foot">
+      <button class="btn" id="trashClose">关闭</button>
+      <button class="btn danger" id="trashEmpty">清空回收站</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录说明弹窗 -->
+<div class="modal" id="loginModal">
+  <div class="box">
+    <h3 id="loginTitle">登录账号</h3>
+    <p id="loginBody">
+      会弹出一个<strong>独立的 Chrome 窗口</strong>（跟你平时用的 Chrome 完全分开）。<br>
+      在那个窗口里登录对应平台，登录成功后回到这里点「完成登录」。<br>
+      登录态会保存在项目目录里，以后采集自动用它，不用重复登。
+    </p>
+    <div class="foot">
+      <button class="btn" id="loginCancel">取消</button>
+      <button class="btn primary" id="loginFinish">✅ 完成登录</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -131,15 +412,712 @@ function fmtVph(v) {
 function esc(s) {
   return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function toast(msg) {
+let toastTimer = null;
+function toast(msg, ms = 2600) {
   const el = $("toast");
   el.textContent = msg;
   el.classList.add("on");
-  setTimeout(() => el.classList.remove("on"), 2200);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), ms);
 }
 
+let currentLogin = null;   // 正在登录的账号 key
+let platformsCache = [];   // 平台下拉数据
+let picking = false;       // 批量删除选择模式
+let picked = new Set();    // 已勾选的账号 profile
+let lastState = null;      // 最近一次面板状态（批量重绘用）
+let sortKey = "vph";       // 作品榜排序依据
+let sortDesc = true;       // 降序>true / 升序>false
+let platformFilter = localStorage.getItem("viralwatch.platform_filter") || "all";
+const PANEL_FILTERS = {
+  post: localStorage.getItem("viralwatch.panel_filter.post") || "all",
+  alert: localStorage.getItem("viralwatch.panel_filter.alert") || "all",
+  hot: localStorage.getItem("viralwatch.panel_filter.hot") || "all"
+};
+function panelFilter(key) { return PANEL_FILTERS[key] || "all"; }
+function setPanelFilter(key, value) {
+  PANEL_FILTERS[key] = value || "all";
+  localStorage.setItem("viralwatch.panel_filter." + key, PANEL_FILTERS[key]);
+  if (lastState) render(lastState);
+}
+
+// ---- 一键操作 ----
+async function post(payload) {
+  const r = await fetch("/api/action", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  return await r.json();
+}
+function setTask(msg, cls) {
+  $("taskMsg").textContent = msg;
+  $("taskMsg").className = "tmsg" + (cls ? " " + cls : "");
+  $("taskbar").classList.toggle("busy", cls === "busy");
+}
+async function pollTask(tid, started = Date.now(), onDone = null) {
+  while (true) {
+    await new Promise(r => setTimeout(r, 1200));
+    const r = await fetch("/api/task/" + tid, { cache: "no-store" });
+    const j = await r.json();
+    if (!j.ok) { setTask(j.message, "error"); return; }
+    const t = j.task;
+    if (t.state === "running" || t.state === "queued") {
+      const sec = Math.round((Date.now() - started) / 1000);
+      setTask(`${t.message} · 已用 ${sec}s`, "busy");
+      continue;
+    }
+    setTask(t.message, t.state === "done" ? "done" : "error");
+    toast(t.message);
+    if (onDone) { try { onDone(t); } catch (e) { console.warn(e); } }
+    tick();
+    return;
+  }
+}
+async function submit(kind, extra = {}) {
+  setTask("提交任务…", "busy");
+  try {
+    const j = await post({ action: kind, ...extra });
+    if (!j.ok) { setTask(j.message, "error"); return; }
+    if (j.task_id) pollTask(j.task_id);
+    else { setTask(j.message, "done"); toast(j.message); tick(); }
+  } catch (e) { setTask("请求失败：" + e.message, "error"); }
+}
+
+$("actOnce").onclick = async () => {
+  const btn = $("actOnce");
+  const old = btn.textContent;
+  const started = Date.now();
+  btn.disabled = true;
+  btn.textContent = "⏳ 采集中…";
+  setTask("⏳ 正在采集一轮，请稍候…", "busy");
+  toast("已开始采集，完成后会提示", 2200);
+  try {
+    const j = await post({ action: "once" });
+    if (!j.ok) { setTask(j.message, "error"); toast(j.message); return; }
+    if (j.task_id) await pollTask(j.task_id, started);
+    else { setTask(j.message, "done"); toast(j.message); tick(); }
+  } catch (e) {
+    setTask("请求失败：" + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+};
+function refreshSummary(s) {
+  const acc = s.accounts || [];
+  const on = acc.filter(a => a.enabled).length;
+  const bad = acc.filter(a => a.enabled && (a.status === "error" || a.status === "needs_login")).length;
+  const posts = (s.posts || []).length;
+  const today = new Date().toDateString();
+  const alerts = (s.alerts || []).filter(a => new Date(a.ts * 1000).toDateString() === today).length;
+  return { on, bad, posts, alerts, time: s.server_time || "" };
+}
+$("actRefresh").onclick = async () => {
+  const btn = $("actRefresh");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "↻ 刷新中…";
+  const s = await tick();
+  await checkChrome();
+  btn.textContent = old;
+  btn.disabled = false;
+  if (!s) {
+    setTask("✗ 刷新失败：面板服务没响应，请检查服务是否还在运行", "error");
+    toast("✗ 刷新失败：面板服务没响应", 3600);
+    return;
+  }
+  const x = refreshSummary(s);
+  const parts = [`监控 ${x.on} 个账号`, `在盯 ${x.posts} 个作品`, `今日预警 ${x.alerts} 条`];
+  if (x.bad) parts.push(`${x.bad} 个账号要处理`);
+  const line = `✓ 已刷新 ${x.time} · ${parts.join(" · ")}`;
+  setTask(line, x.bad ? "warn" : "done");
+  toast(`✓ 面板已刷新 ${x.time}${x.bad ? ` · ${x.bad} 个账号要处理` : " · 一切正常"}`, 3200);
+};
+function doCalibrate(platform, profile, search) {
+  submit(search ? "calibrate-search" : "calibrate", { platform, profile });
+}
+const SEARCH_PLATFORMS = ["douyin"];  // 看后搜目前只有抖音配了作品数据页
+async function calibrateTop(search) {
+  const sel = prompt("标定哪个平台？填：douyin / kuaishou / bilibili / xiaohongshu / dewu", "douyin");
+  if (!sel) return;
+  const platform = sel.trim();
+  if (search && !SEARCH_PLATFORMS.includes(platform)) {
+    toast("看后搜目前只有抖音，其他平台请用「页面标定」");
+    return;
+  }
+  let s = lastState;
+  if (!s) s = await tick();
+  const list = ((s && s.accounts) || []).filter((a) => a.platform === platform);
+  if (!list.length) { toast(`没有 ${PLAT[platform] || platform} 的账号`); return; }
+  const lines = list.map((a, i) => `${i + 1}. ${a.name}（${a.profile}）`).join("\n");
+  const answer = prompt(`选哪个账号做${search ? "看后搜" : "页面"}标定？\n${lines}\n\n填序号或 profile：`, "1");
+  if (answer === null) return;
+  const v = answer.trim();
+  const chosen = /^\d+$/.test(v) ? list[Number(v) - 1]
+    : list.find((a) => a.profile === v || a.name === v);
+  if (!chosen) { toast("没找到这个账号"); return; }
+  doCalibrate(platform, chosen.profile, search);
+}
+$("actCal").onclick = () => calibrateTop(false);
+$("actCalSearch").onclick = () => calibrateTop(true);
+function calibrateOne(platform, profile) {
+  if (!SEARCH_PLATFORMS.includes(platform)) {
+    doCalibrate(platform, profile, false);
+    return;
+  }
+  const t = prompt(`标定 ${profile} 的哪项？\n1 = 页面标定（作品列表）\n2 = 看后搜标定（搜索词）`, "1");
+  if (t === null) return;
+  const v = t.trim();
+  if (v !== "1" && v !== "2") { toast("只能填 1 或 2"); return; }
+  doCalibrate(platform, profile, v === "2");
+}
+$("actLogs").onclick = () => submit("open", { target: "logs" });
+$("actData").onclick = () => submit("open", { target: "data" });
+$("actConfig").onclick = () => submit("open", { target: "config" });
+
+// ---- 新增账号 ----
+async function loadPlatforms() {
+  try {
+    const r = await fetch("/api/platforms", { cache: "no-store" });
+    const j = await r.json();
+    platformsCache = j.platforms || [];
+    $("addPlatform").innerHTML = platformsCache.map(p =>
+      `<option value="${esc(p.key)}">${esc(p.label)}</option>`).join("");
+    updateAddNote();
+  } catch (e) { /* 面板没起来 */ }
+}
+function updateAddNote() {
+  const sel = platformsCache.find(p => p.key === $("addPlatform").value);
+  $("addNote").textContent = sel && sel.note ? "提示：" + sel.note : "";
+}
+$("addPlatform").onchange = updateAddNote;
+$("actAddAccount").onclick = () => {
+  $("addName").value = "";
+  $("addProfile").value = "";
+  $("addHandle").value = "";
+  $("addNote").textContent = "";
+  loadPlatforms();
+  $("addModal").classList.add("on");
+};
+$("addCancel").onclick = () => $("addModal").classList.remove("on");
+$("addConfirm").onclick = async () => {
+  const platform = $("addPlatform").value;
+  const name = $("addName").value.trim();
+  const profile = $("addProfile").value.trim();
+  const handle = $("addHandle").value.trim();
+  if (!name) { toast("账号名不能为空"); return; }
+  $("addConfirm").disabled = true;
+  const j = await post({ action: "account_add", platform, name, profile, handle });
+  $("addConfirm").disabled = false;
+  $("addModal").classList.remove("on");
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) tick();
+};
+
+// ---- 删除账号（单个）----
+async function doRemove(key, name) {
+  if (!confirm(`把账号「${name}」移入回收站？\n\n历史数据保留，登录态目录也保留。\n在回收站里可以随时恢复，或再确认一次彻底删除。`)) return;
+  const j = await post({ action: "account_remove", key });
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) tick();
+}
+
+// ---- 批量删除账号 ----
+function enterPicking() {
+  picking = true; picked.clear();
+  $("accounts").classList.add("picking");
+  $("bulkbar").classList.add("on");
+  $("actBulk").disabled = true;
+  renderAccounts(lastState);   // 用最新状态重绘，带上复选框
+  updateBulkCnt();
+}
+function exitPicking() {
+  picking = false; picked.clear();
+  $("accounts").classList.remove("picking");
+  $("bulkbar").classList.remove("on");
+  $("actBulk").disabled = false;
+  if (lastState) renderAccounts(lastState);
+}
+function updateBulkCnt() { $("bulkCnt").textContent = picked.size; }
+function togglePick(key) {
+  if (picked.has(key)) picked.delete(key); else picked.add(key);
+  const chip = document.querySelector(`.chip[data-key="${CSS.escape(key)}"]`);
+  if (chip) chip.classList.toggle("sel", picked.has(key));
+  updateBulkCnt();
+}
+async function bulkDelete() {
+  if (!picked.size) { toast("请先勾选要删除的账号"); return; }
+  const names = [...picked].join("、");
+  if (!confirm(`把选中的 ${picked.size} 个账号移入回收站？\n\n${names}\n\n历史数据和登录态都保留，在回收站里可随时恢复。`)) return;
+  $("bulkGo").disabled = true;
+  const j = await post({ action: "account_remove_batch", keys: [...picked] });
+  $("bulkGo").disabled = false;
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) { exitPicking(); tick(); }
+}
+$("actBulk").onclick = enterPicking;
+$("bulkCancel").onclick = exitPicking;
+$("bulkGo").onclick = bulkDelete;
+$("bulkAll").onclick = () => {
+  (lastState?.accounts || []).filter(a => inFilter(a.platform)).forEach(a => picked.add(a.profile));
+  if (lastState) renderAccounts(lastState);
+  updateBulkCnt();
+};
+$("bulkNone").onclick = () => { picked.clear(); if (lastState) renderAccounts(lastState); updateBulkCnt(); };
+
+// ---- 改账号名字 ----
+let renameKey = null;
+function openRename(key, name) {
+  renameKey = key;
+  $("renameInput").value = name || "";
+  $("renameNote").textContent = "";
+  $("renameModal").classList.add("on");
+  setTimeout(() => { $("renameInput").focus(); $("renameInput").select(); }, 50);
+}
+$("renameCancel").onclick = () => { renameKey = null; $("renameModal").classList.remove("on"); };
+$("renameConfirm").onclick = async () => {
+  const name = $("renameInput").value.trim();
+  if (!name) { $("renameNote").textContent = "名字不能为空"; return; }
+  if (!renameKey) return;
+  $("renameConfirm").disabled = true;
+  const j = await post({ action: "account_rename", key: renameKey, name });
+  $("renameConfirm").disabled = false;
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) { renameKey = null; $("renameModal").classList.remove("on"); tick(); }
+};
+$("renameInput").onkeydown = (e) => { if (e.key === "Enter") $("renameConfirm").click(); };
+
+// ---- 回收站 ----
+let trashConfirming = null;   // 二次确认：记下当前要彻底删除的 profile
+let timerTrash = null;        // 二次确认按钮的复原计时器
+function fmtTrashTs(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  return `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function renderTrash() {
+  const list = (lastState?.trash || []);
+  const box = $("trashList");
+  if (!list.length) {
+    box.innerHTML = `<div class="trash-empty">回收站是空的。删掉的账号会先放这里，随时能恢复。</div>`;
+    return;
+  }
+  box.innerHTML = list.map((a) => {
+    const key = a.profile || a.name || "";
+    const confirming = trashConfirming === key;
+    return `<div class="trash-item">
+      <span class="ti-name">${esc(a.name || "")}</span>
+      <span class="ti-meta">${esc(PLAT[a.platform] || a.platform || "")} · ${esc(a.profile || "")} · ${fmtTrashTs(a.deleted_at)}删除</span>
+      <span class="ti-ops">
+        <button class="btn sm primary" onclick="doRestore('${esc(key)}')">恢复</button>
+        <button class="btn sm danger ${confirming ? 'primary' : ''}" id="purge-${CSS.escape(key)}"
+                onclick="doPurge('${esc(key)}')">${confirming ? '⚠️ 再点一次确认' : '彻底删除'}</button>
+      </span>
+    </div>`;
+  }).join("");
+}
+async function doRestore(key) {
+  const j = await post({ action: "account_restore", keys: [key] });
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) { trashConfirming = null; tick(); }
+}
+async function doPurge(key) {
+  if (trashConfirming !== key) {
+    trashConfirming = key;
+    renderTrash();
+    const btn = document.getElementById(`purge-${key}`);
+    if (btn) { btn.style.display = "none"; btn.offsetHeight; btn.style.display = ""; }
+    clearTimeout(timerTrash);
+    timerTrash = setTimeout(() => { trashConfirming = null; renderTrash(); }, 6000);
+    return;
+  }
+  trashConfirming = null;
+  clearTimeout(timerTrash);
+  const j = await post({ action: "account_purge", keys: [key] });
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) tick();
+}
+$("actTrash").onclick = () => {
+  trashConfirming = null;
+  renderTrash();
+  $("trashModal").classList.add("on");
+};
+$("trashClose").onclick = () => { trashConfirming = null; $("trashModal").classList.remove("on"); };
+$("trashEmpty").onclick = async () => {
+  const list = (lastState?.trash || []);
+  if (!list.length) { toast("回收站已经是空的"); return; }
+  if (trashConfirming !== "__ALL__") {
+    trashConfirming = "__ALL__";
+    $("trashEmpty").textContent = "⚠️ 再点一次清空";
+    clearTimeout(timerTrash);
+    timerTrash = setTimeout(() => { trashConfirming = null; $("trashEmpty").textContent = "清空回收站"; }, 6000);
+    return;
+  }
+  trashConfirming = null;
+  $("trashEmpty").textContent = "清空回收站";
+  const j = await post({ action: "account_purge", keys: list.map((a) => a.profile || a.name) });
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  if (j.ok) tick();
+};
+
+$("testBtn").onclick = async () => {
+  const r = await fetch("/api/test", { method: "POST" });
+  const j = await r.json();
+  toast(j.ok ? "测试消息已发出，去看飞书群" : "发失败：" + j.message);
+};
+
+// ---- 登录两步式 ----
+function openLogin(key, name, profile) {
+  currentLogin = { key, name, profile };
+  $("loginTitle").textContent = "登录 · " + name;
+  $("loginBody").innerHTML =
+    `即将打开独立 Chrome 窗口，登录 <strong>${esc(name)}</strong>（${esc(PLAT[profile.split('-')[0]] || '')}）<br>` +
+    `登录态目录：<code>${esc(profile)}</code><br><br>` +
+    `在弹窗里完成登录后，回到这里点「完成登录」。`;
+  $("loginModal").classList.add("on");
+}
+$("loginCancel").onclick = async () => {
+  if (currentLogin) {
+    await post({ action: "login_cancel", key: currentLogin.key });
+    toast("已关闭登录窗口");
+  }
+  $("loginModal").classList.remove("on");
+  currentLogin = null;
+  tick();
+};
+$("loginFinish").onclick = async () => {
+  if (!currentLogin) return;
+  $("loginFinish").disabled = true;
+  const j = await post({ action: "login_done", key: currentLogin.key });
+  $("loginFinish").disabled = false;
+  $("loginModal").classList.remove("on");
+  toast(j.ok ? j.message : ("失败：" + j.message));
+  currentLogin = null;
+  tick();
+};
+async function doLogin(key, name, profile) {
+  setTask("正在打开独立 Chrome 登录窗口…", "busy");
+  try {
+    const j = await post({ action: "login_open", key });
+    if (!j.ok) { setTask(j.message, "error"); toast(j.message); return; }
+    // 开窗是后台任务，轮询等它完成再弹说明框
+    if (j.task_id) {
+      while (true) {
+        await new Promise(r => setTimeout(r, 1000));
+        const r = await fetch("/api/task/" + j.task_id, { cache: "no-store" });
+        const d = await r.json();
+        if (!d.ok) break;
+        const t = d.task;
+        if (t.state === "running") { setTask(t.message + "（首次启动较慢）", "busy"); continue; }
+        if (t.state === "error") { setTask(t.message, "error"); toast(t.message); return; }
+        setTask(t.message, "done");
+        break;
+      }
+    } else {
+      setTask(j.message, "done");
+    }
+    openLogin(key, name, profile);
+  } catch (e) { setTask("请求失败：" + e.message, "error"); }
+}
+async function doToggle(key, enabled) {
+  const j = await post({ action: "toggle", key, enabled });
+  toast(j.ok ? j.message : j.message);
+  tick();
+}
+
+// ---- 渲染（按平台分组）----
+const PLAT_ORDER = ["douyin", "kuaishou", "bilibili", "xiaohongshu", "dewu", "weibo", "shipinhao"];
+function inFilter(platform) { return platformFilter === "all" || platform === platformFilter; }
+function setPlatformFilter(p) {
+  platformFilter = p || "all";
+  localStorage.setItem("viralwatch.platform_filter", platformFilter);
+  if (lastState) render(lastState);
+}
+function renderFilterBar(s) {
+  const seen = new Set();
+  (s.accounts || []).forEach((a) => seen.add(a.platform));
+  (s.posts || []).forEach((a) => seen.add(a.platform));
+  (s.alerts || []).forEach((a) => seen.add(a.platform));
+  const keys = [...seen].sort((x, y) => {
+    const ix = PLAT_ORDER.indexOf(x), iy = PLAT_ORDER.indexOf(y);
+    return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy);
+  });
+  const btn = (key, label) =>
+    `<button class="pf ${platformFilter === key ? "on" : ""}" onclick="setPlatformFilter('${esc(key)}')">${esc(label)}</button>`;
+  $("filterbar").innerHTML = `<span class="flabel">账号平台</span>` +
+    btn("all", "全部") + keys.map((p) => btn(p, PLAT[p] || p)).join("");
+  const opts = `<option value="all">全部平台</option>` +
+    keys.map((p) => `<option value="${esc(p)}">${esc(PLAT[p] || p)}</option>`).join("");
+  [["postPlatform", "post"], ["alertPlatform", "alert"], ["hotPlatform", "hot"]].forEach(([id, key]) => {
+    const el = $(id);
+    if (!el) return;
+    el.innerHTML = opts;
+    el.value = panelFilter(key);
+  });
+}
+const HOME_KEY = "viralwatch.home_urls";
+const CREATOR_HOME = {
+  douyin: "https://creator.douyin.com/creator-micro/content/manage",
+  kuaishou: "https://cp.kuaishou.com/article/manage/video?status=0",
+  bilibili: "https://space.bilibili.com/{handle}/video",
+  xiaohongshu: "https://creator.xiaohongshu.com/new/note-manager",
+  dewu: "https://creator.dewu.com/manage",
+  weibo: "https://weibo.com/u/{handle}"
+};
+function homeMap() {
+  try { return JSON.parse(localStorage.getItem(HOME_KEY) || "{}") || {}; }
+  catch (e) { return {}; }
+}
+function guessedHome(platform, handle) {
+  const h = encodeURIComponent(String(handle || ""));
+  if (!h) return "";
+  if (platform === "douyin") return `https://www.douyin.com/user/${h}`;
+  if (platform === "kuaishou") return `https://www.kuaishou.com/profile/${h}`;
+  if (platform === "bilibili") return `https://space.bilibili.com/${h}`;
+  if (platform === "xiaohongshu") return `https://www.xiaohongshu.com/user/profile/${h}`;
+  if (platform === "weibo") return `https://weibo.com/u/${h}`;
+  return "";
+}
+function openAccountHome(profile, platform, handle) {
+  let url = homeMap()[profile] || guessedHome(platform, handle);
+  if (!url) {
+    const fallback = (CREATOR_HOME[platform] || "").replace("{handle}", encodeURIComponent(String(handle || "")));
+    url = prompt(`还没设置「${profile}」的主页链接。\n填账号主页 URL（留空则打开创作中心）：`, fallback);
+    if (url === null) return;
+    url = url.trim() || fallback;
+    if (url) {
+      const m = homeMap(); m[profile] = url;
+      localStorage.setItem(HOME_KEY, JSON.stringify(m));
+    }
+  }
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  window.open(url, "_blank", "noopener");
+}
+function accountChip(a) {
+  const st = a.enabled ? (a.status || "idle") : "idle";
+  const label = a.enabled ? (STATUS[st] || st) : "已停用";
+  const checked = picked.has(a.profile);
+  return `<div class="chip ${checked ? 'sel' : ''}" data-key="${esc(a.profile)}" title="${esc(a.error || '')}">
+    <label class="pick" onclick="event.stopPropagation()"><input type="checkbox" ${checked ? 'checked' : ''}
+           onchange="togglePick('${esc(a.profile)}')"></label>
+    <a class="name home-link" href="javascript:void(0)" title="打开账号主页" onclick="event.stopPropagation();openAccountHome('${esc(a.profile)}','${esc(a.platform)}','${esc(a.handle)}')">${esc(a.name)}</a>
+    <span class="meta">${a.posts} 条 · ${esc(a.profile)} · 最近 ${esc(a.last_poll || "未采集")}</span>
+    <span class="pill ${a.enabled ? st : 'idle'}">${label}</span>
+    <span class="ops">
+      <button class="btn sm ${st === 'needs_login' ? 'primary' : ''}"
+              onclick="doLogin('${esc(a.profile)}','${esc(a.name)}','${esc(a.profile)}')">登录</button>
+      <button class="btn sm" onclick="doToggle('${esc(a.profile)}',${!a.enabled})">${a.enabled ? '停用' : '启用'}</button>
+      <button class="btn sm" onclick="calibrateOne('${esc(a.platform)}','${esc(a.profile)}')" title="标定这个账号（页面 / 看后搜）">标定</button>
+      <button class="btn sm" onclick="openRename('${esc(a.profile)}','${esc(a.name)}')" title="改账号名字">改名</button>
+      <button class="btn sm danger" onclick="doRemove('${esc(a.profile)}','${esc(a.name)}')" title="删除配置（移入回收站）">删</button>
+    </span>
+  </div>`;
+}
+function renderAccounts(s) {
+  const accounts = (s.accounts || []).filter((a) => inFilter(a.platform));
+  if (!accounts.length) {
+    $("accounts").innerHTML = `<div class="empty">还没有账号。点上方「➕ 新增账号」加一个。</div>`;
+    return;
+  }
+  // 按平台归组，按固定平台顺序排列
+  const groups = {};
+  accounts.forEach((a) => { (groups[a.platform] = groups[a.platform] || []).push(a); });
+  const keys = Object.keys(groups).sort((x, y) => {
+    const ix = PLAT_ORDER.indexOf(x), iy = PLAT_ORDER.indexOf(y);
+    return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy);
+  });
+  $("accounts").innerHTML = keys.map((p) => {
+    const list = groups[p];
+    const on = list.filter((a) => a.enabled).length;
+    const allPicked = list.every((a) => picked.has(a.profile));
+    return `<div class="pgroup" data-plat="${esc(p)}">
+      <div class="pgroup-head">
+        <span class="pname">${esc(PLAT[p] || p)}</span>
+        <span class="pcount">${list.length} 个</span>
+        <span class="pon">${on} 启用</span>
+        ${on < list.length ? `<span class="poff">${list.length - on} 停用</span>` : ""}
+        <button class="btn sm pall" onclick="togglePickGroup('${esc(p)}')">${allPicked ? '取消本组' : '选中本组'}</button>
+      </div>
+      <div class="pgroup-cards">${list.map(accountChip).join("")}</div>
+    </div>`;
+  }).join("");
+}
+function togglePickGroup(platform) {
+  const list = (lastState?.accounts || []).filter((a) => a.platform === platform && inFilter(a.platform));
+  if (!list.length) return;
+  const allPicked = list.every((a) => picked.has(a.profile));
+  list.forEach((a) => { if (allPicked) picked.delete(a.profile); else picked.add(a.profile); });
+  if (lastState) renderAccounts(lastState);
+  updateBulkCnt();
+}
+
+function sortPosts(posts) {
+  const val = (p) => {
+    switch (sortKey) {
+      case "title": return String(p.title || "").localeCompare(String(p.title || ""), "zh-CN");
+      case "platform": return String(p.platform || "");
+      case "views": return p.views || 0;
+      case "peak_vph": return p.peak_vph || 0;
+      case "published_at": return p.published_at || p.first_seen || 0;
+      case "first_seen": return p.first_seen || 0;
+      case "age_h": return p.age_h || 0;
+      default: return p.vph || 0;
+    }
+  };
+  return [...posts].sort((a, b) => {
+    const va = val(a), vb = val(b);
+    const r = (typeof va === "string") ? va.localeCompare(vb, "zh-CN") : (va - vb);
+    return sortDesc ? -r : r;
+  });
+}
+$("postPlatform").onchange = (e) => setPanelFilter("post", e.target.value);
+$("alertPlatform").onchange = (e) => setPanelFilter("alert", e.target.value);
+$("hotPlatform").onchange = (e) => setPanelFilter("hot", e.target.value);
+$("sortKey").onchange = (e) => { sortKey = e.target.value; if (lastState) render(lastState); };
+$("sortDir").onclick = () => {
+  sortDesc = !sortDesc;
+  $("sortDir").textContent = sortDesc ? "↓" : "↑";
+  $("sortDir").title = sortDesc ? "当前降序，点击改升序" : "当前升序，点击改降序";
+  if (lastState) render(lastState);
+};
+document.addEventListener("click", (e) => {
+  const th = e.target.closest && e.target.closest("th[data-sort]");
+  if (!th) return;
+  const key = th.getAttribute("data-sort");
+  if (sortKey === key) sortDesc = !sortDesc;
+  else { sortKey = key; sortDesc = true; }
+  $("sortKey").value = key;
+  $("sortDir").textContent = sortDesc ? "↓" : "↑";
+  if (lastState) render(lastState);
+});
+
+const METRIC_LABELS = [
+  ["plays", "播放量", ""], ["likes", "点赞量", ""], ["comments", "评论量", ""],
+  ["shares", "分享量", ""], ["collects", "收藏量", ""], ["danmaku", "弹幕量", ""],
+  ["fans", "吸粉量", ""], ["cover_ctr", "封面点击率", "pct"],
+  ["avg_play_ratio", "平均播放占比", "pct"], ["avg_play_time", "平均播放时长", ""],
+  ["bounce_2s", "2秒跳出率", "pct"], ["reach_5s", "5秒达成率", "pct"],
+  ["finish_rate", "完播率", "pct"]
+];
+function detailMetricsKey(s, acc, postId) {
+  const pm = s.post_metrics || {};
+  if (!postId) return "";
+  // state 里的 key 形如 account.id + ":" + post_id，例如 douyin:抖音-公司-1:7715...
+  const cands = [];
+  if (acc && acc.id) cands.push(acc.id + ":" + postId);
+  cands.push(postId);
+  for (const k of cands) if (pm[k]) return k;
+  // 19 位作品 ID 在 JS 里可能丢精度，按后缀兜底
+  for (const k of Object.keys(pm)) if (String(k).endsWith(postId)) return k;
+  return "";
+}
+let accountData = null;   // 最近一次「一键采集整号」的结果，切账号时决定是否显示
+function renderAcctable() {
+  const wrap = $("acctableWrap");
+  if (!accountData || !accountData.items || !accountData.items.length) {
+    wrap.style.display = "none";
+    return;
+  }
+  // 只对当前选中账号显示
+  const cur = $("detailAccount").value;
+  if (cur && accountData.profile && cur !== accountData.profile) {
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "";
+  $("acctableNote").textContent =
+    `${accountData.account} · 共 ${accountData.total} 条作品，${accountData.with_metrics} 条有详细指标` +
+    `${accountData.deep ? '（逐条详情页深采）' : '（快速采集）'}。` +
+    `「—」表示平台没给出这项数据。`;
+  const pctCell = (v) => (v === undefined || v === null || v === "") ? '<span class="none">—</span>' : `${esc(v)}%`;
+  const numCell = (v) => (v === undefined || v === null || v === "") ? '<span class="none">—</span>' : esc(fmtCount(v));
+  $("acctableBody").innerHTML = accountData.items.map((x) => {
+    const m = x.metrics || {};
+    const ttl = esc((x.title || x.post_id || "").slice(0, 42));
+    return `<tr>
+      <td class="ttl" title="${ttl}">${ttl}</td>
+      <td>${numCell(x.views != null ? x.views : m.plays)}</td>
+      <td>${x.last_vph != null ? esc(fmtVph(x.last_vph)) : '<span class="none">—</span>'}</td>
+      <td>${numCell(m.likes)}</td>
+      <td>${numCell(m.comments)}</td>
+      <td>${numCell(m.shares)}</td>
+      <td>${numCell(m.collects)}</td>
+      <td class="pct">${pctCell(m.cover_ctr)}</td>
+      <td>${m.avg_play_time != null && m.avg_play_time !== "" ? esc(m.avg_play_time) : '<span class="none">—</span>'}</td>
+      <td class="pct">${pctCell(m.bounce_2s)}</td>
+      <td class="pct">${pctCell(m.finish_rate)}</td>
+      <td class="pct">${pctCell(m.like_rate)}</td>
+      <td class="pct">${pctCell(m.uninterested_rate)}</td>
+      <td class="pct">${pctCell(m.fans_play_ratio)}</td>
+      <td>${numCell(m.fans)}</td>
+    </tr>`;
+  }).join("");
+}
+function renderDetail(s) {
+  const accSel = $("detailAccount"), postSel = $("detailPost");
+  const accounts = s.accounts || [];
+  const oldAcc = accSel.value;
+  accSel.innerHTML = `<option value="">选账号</option>` +
+    accounts.map((a) => `<option value="${esc(a.profile)}">${esc(a.name)}</option>`).join("");
+  accSel.value = accounts.some((a) => a.profile === oldAcc) ? oldAcc : (accounts[0]?.profile || "");
+  const acc = accounts.find((a) => a.profile === accSel.value);
+  const posts = (s.posts || []).filter((p) => acc && p.account === acc.name);
+  const oldPost = postSel.value;
+  postSel.innerHTML = `<option value="">选作品</option>` +
+    posts.map((p) => `<option value="${esc(p.post_id)}">${esc((p.title || "").slice(0, 46))}</option>`).join("");
+  postSel.value = posts.some((p) => p.post_id === oldPost) ? oldPost : (posts[0]?.post_id || "");
+  const pid = postSel.value;
+  const mkey = detailMetricsKey(s, acc, pid);
+  const m = mkey ? ((s.post_metrics || {})[mkey] || {}) : {};
+  const has = Object.keys(m).length > 0;
+  $("detailEmpty").style.display = has ? "none" : "";
+  $("detailBody").style.display = has ? "" : "none";
+  if (!has) return;
+  $("metricGrid").innerHTML = METRIC_LABELS.filter(([k]) => k in m).map(([k, label, cls]) => {
+    const v = m[k];
+    const text = cls === "pct" ? `${v}%` : (k === "avg_play_time" ? v : fmtCount(v));
+    return `<div class="metric"><div class="mk">${label}</div><div class="mv ${cls}">${esc(text)}</div></div>`;
+  }).join("");
+  $("detailNote").textContent = `数据来自 ${acc ? acc.name : ""} · ${pid}。点「读取数据」可刷新；常规采集也会自动更新。`;
+  renderAcctable();
+}
+$("actDetail").onclick = () => {
+  const profile = $("detailAccount").value, post_id = $("detailPost").value;
+  if (!profile || !post_id) { toast("先选账号和作品"); return; }
+  submit("post_detail", { profile, post_id });
+};
+function runCollectAccount(kind, btn, label) {
+  const profile = $("detailAccount").value;
+  if (!profile) { toast("先选账号"); return; }
+  btn.disabled = true; btn.textContent = "⏳ 采集中…";
+  const deep = kind === "deep_collect";
+  setTask(deep ? "正在逐条点进详情页采集，作品较多时请稍候…" : "正在采集该号全部作品，请稍候…", "busy");
+  toast(deep ? "已开始逐条深采（每条详情页都要打开，约 1 分钟或更久）" : "已开始快速采集，完成后会列出指标并推送飞书", 2800);
+  post({ action: kind, profile }).then((j) => {
+    if (!j.ok) { setTask(j.message, "error"); btn.disabled = false; btn.textContent = label; return; }
+    if (j.task_id) {
+      pollTask(j.task_id, Date.now(), (t) => {
+        if (t.state === "done" && t.result && t.result.items) accountData = t.result;
+      });
+    }
+    btn.disabled = false; btn.textContent = label;
+  }).catch((e) => {
+    setTask("请求失败：" + e.message, "error");
+    btn.disabled = false; btn.textContent = label;
+  });
+}
+$("actDeepCollect").onclick = () => runCollectAccount("deep_collect", $("actDeepCollect"), "🔬 深度采集全部（逐条详情页）");
+$("actCollectAccount").onclick = () => runCollectAccount("collect_account", $("actCollectAccount"), "⚡ 快速采集");
+
 function render(s) {
-  const accounts = s.accounts || [], posts = s.posts || [], alerts = s.alerts || [];
+  lastState = s;
+  $("trashCnt").textContent = (s.trash || []).length;
+  if ($("trashModal").classList.contains("on")) renderTrash();
+  renderFilterBar(s);
+  const accounts = (s.accounts || []).filter((a) => inFilter(a.platform));
+  const posts = (s.posts || []).filter((a) => panelFilter("post") === "all" || a.platform === panelFilter("post"));
+  const alerts = (s.alerts || []).filter((a) => panelFilter("alert") === "all" || a.platform === panelFilter("alert"));
   const active = accounts.filter((a) => a.enabled);
   $("kAccounts").textContent = active.length;
   $("kPosts").textContent = posts.length;
@@ -149,21 +1127,20 @@ function render(s) {
   const top = posts.reduce((m, p) => Math.max(m, p.vph || 0), 0);
   $("kTop").textContent = top ? fmtVph(top) + "/时" : "—";
 
-  $("accounts").innerHTML = accounts.length
-    ? accounts.map((a) => `
-      <div class="chip" title="${esc(a.error || '')}">
-        <span class="name">${esc(a.name)}</span>
-        <span class="meta">${esc(PLAT[a.platform] || a.platform)} · ${a.posts} 条</span>
-        <span class="pill ${a.enabled ? (a.status || 'idle') : 'idle'}">${a.enabled ? (STATUS[a.status] || a.status) : "已停用"}</span>
-      </div>`).join("")
-    : `<div class="empty">还没有账号。跑 <code>./bin/viralwatch add 抖音 抖音-01</code> 加一个。</div>`;
+  renderAccounts(s);
+  renderDetail(s);
 
+  const sorted = sortPosts(posts);
+  const head = (key, label, cls = "") => {
+    const on = sortKey === key;
+    return `<th class="sortable ${on ? 'sorted' : ''} ${cls}" data-sort="${key}" title="点击按${label}排序">${label}${on ? (sortDesc ? ' ↓' : ' ↑') : ''}</th>`;
+  };
   const maxVph = Math.max(1, ...posts.map((p) => p.vph || 0));
-  $("posts").innerHTML = posts.length
+  $("posts").innerHTML = sorted.length
     ? `<table><thead><tr>
-         <th>作品</th><th>平台</th><th class="num">播放</th><th class="num">增速</th><th class="num">发布</th>
+         ${head('title', '作品')}${head('platform', '平台')}${head('views', '播放', 'num')}${head('vph', '增速', 'num')}${head('published_at', '发布', 'num')}
        </tr></thead><tbody>` +
-      posts.map((p) => {
+      sorted.map((p) => {
         const hot = p.alerted ? "hot" : "";
         const hi = p.vph >= (s.rules.abs_views_per_hour || 5000) ? "hi" : "";
         const title = p.url
@@ -177,7 +1154,7 @@ function render(s) {
           <td class="num plat">${p.age_h < 1 ? Math.round(p.age_h * 60) + ' 分钟前' : p.age_h < 48 ? Math.round(p.age_h) + ' 小时前' : Math.round(p.age_h / 24) + ' 天前'}</td>
         </tr>`;
       }).join("") + "</tbody></table>"
-    : `<div class="empty">还没有采到作品数据。<br>先跑一轮：<code>./bin/viralwatch once</code></div>`;
+    : `<div class="empty">还没有采到作品数据。<br>点上面「立即采集一轮」试试。</div>`;
 
   $("alerts").innerHTML = alerts.length
     ? alerts.map((a) => `
@@ -191,6 +1168,45 @@ function render(s) {
       </div>`).join("")
     : `<div class="empty">还没有触发过预警。<br>阈值：${fmtVph((s.rules || {}).abs_views_per_hour)} 播放/小时</div>`;
 
+  // 评论区热词（按平台筛选时只看该平台的分词）
+  const hwRaw = s.hotwords || {};
+  const hw = { ...hwRaw };
+  if (panelFilter("hot") !== "all") {
+    const only = (hwRaw.platforms || {})[panelFilter("hot")] || [];
+    hw.all = only;
+    hw.platforms = { [panelFilter("hot")]: only };
+  }
+  $("hotMeta").textContent = hw.comments_n || hw.danmaku_n
+    ? `（近 ${hw.window_hours || 24} 小时 · 评论 ${hw.comments_n} / 弹幕 ${hw.danmaku_n}）` : "";
+  const words = hw.all || [];
+  let hotHtml = "";
+  const plats = hw.platforms || {};
+  const platKeys = Object.keys(plats);
+  if (words.length) {
+    hotHtml += words.slice(0, 12).map((w, i) =>
+      `<span class="word"><span class="rank">${i + 1}</span><span class="w">${esc(w.word)}</span><span class="c">${w.count}</span></span>`
+    ).join("");
+  }
+  if (platKeys.length) {
+    hotHtml += platKeys.map((p) => {
+      const list = (plats[p] || []).slice(0, 5).map((w) => `${esc(w.word)} ${w.count}`).join(" · ");
+      return `<div class="sub">${esc(PLAT[p] || p)}：${list || "—"}</div>`;
+    }).join("");
+  }
+  $("hotwords").innerHTML = hotHtml || `<div class="empty">还没采到评论。先点「立即采集」。</div>`;
+
+  // 看后搜
+  const terms = s.search_terms || [];
+  const maxTerm = Math.max(1, ...terms.map((t) => t.count || 0));
+  $("searchTerms").innerHTML = terms.length
+    ? terms.map((t) => `
+      <div class="termrow">
+        <span class="tw" title="${esc(t.title)}">${esc(t.word)}</span>
+        <span class="tbar"><i style="width:${Math.min(100, ((t.count || 0) / maxTerm) * 100).toFixed(0)}%"></i></span>
+        <span class="tc">${fmtCount(t.count)}${t.posts > 1 ? ` · ${t.posts}条` : ""}</span>
+      </div>`).join("")
+    : `<div class="empty">还没采到搜索词。<br>点「看后搜标定」导出样本，<br>配好字段后就能采集。</div>`;
+
   const cfg = s.config || {};
   const rt = s.runtime || {};
   $("footer").innerHTML =
@@ -201,26 +1217,44 @@ function render(s) {
     (rt.browsers && rt.browsers.length ? ` · Chrome 开着 ${rt.browsers.filter(b => b.alive).length} 个` : "");
 }
 
+let tickSeq = 0;
 async function tick() {
+  const seq = ++tickSeq;
   try {
     const resp = await fetch("/api/state", { cache: "no-store" });
     const s = await resp.json();
+    if (seq !== tickSeq) return null;
     render(s);
     $("live").className = "dot";
-    $("liveText").textContent = "实时监控中";
+    $("liveText").textContent = "实时监控中 · 更新于 " + String(s.server_time || "").split(" ").pop();
+    return s;
   } catch (e) {
+    if (seq !== tickSeq) return null;
     $("live").className = "dot off";
     $("liveText").textContent = "面板断了（服务没在跑？）";
+    return null;
   }
 }
-
-$("testBtn").onclick = async () => {
-  const r = await fetch("/api/test", { method: "POST" });
-  const j = await r.json();
-  toast(j.ok ? "测试消息已发出，去看飞书群" : "发失败：" + j.message);
-};
+async function checkChrome() {
+  try {
+    const r = await fetch("/api/chrome", { cache: "no-store" });
+    const j = await r.json();
+    const ok = !!(j.configured && j.local_exists !== false) || !!j.configured;
+    const el = $("chromeState");
+    if (j.configured && (j.local_exists || j.configured)) {
+      el.className = "chrome-state ok";
+      el.textContent = "✓ 独立 Chrome 已就绪";
+      $("chromeHint").textContent = j.configured.split(/[\\/]/).pop();
+    } else {
+      el.className = "chrome-state bad";
+      el.textContent = "⚠ Chrome 未就绪";
+      $("chromeHint").textContent = "跑 bin\\setup-chrome.ps1 装独立 Chrome";
+    }
+  } catch (e) { /* 面板没起来就不管 */ }
+}
 
 tick();
+checkChrome();
 setInterval(tick, 10000);
 </script>
 </body>

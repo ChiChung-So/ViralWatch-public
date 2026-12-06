@@ -79,7 +79,7 @@ def build_digest(conn, from_ts: int, now: Optional[int] = None) -> Dict:
 
     top = sorted([s for s in stats if s["delta"] > 0], key=lambda s: s["delta"], reverse=True)[:5]
 
-    from . import hotwords
+    from . import db, hotwords
 
     text_rows = conn.execute(
         "SELECT kind, content FROM texts WHERE ts>=? AND ts<=?", (from_ts, now)
@@ -87,6 +87,18 @@ def build_digest(conn, from_ts: int, now: Optional[int] = None) -> Dict:
     comments = [r["content"] for r in text_rows if r["kind"] == "comment"]
     danmaku = [r["content"] for r in text_rows if r["kind"] == "danmaku"]
     hot = hotwords.summarize(comments, danmaku, limit=10) if text_rows else {}
+
+    # 最新视频的看后搜关键词占比（最近一次采到看后搜数据的那条作品）
+    latest_terms = None
+    latest_title = ""
+    try:
+        pid = db.latest_search_terms_post(conn)
+        if pid:
+            latest_terms = db.search_terms_for_post(conn, pid, limit=8)
+            row = conn.execute("SELECT title FROM posts WHERE id=?", (pid,)).fetchone()
+            latest_title = (row["title"] if row else "") or pid
+    except Exception:
+        latest_terms = None
 
     return {
         "from_ts": from_ts,
@@ -103,6 +115,8 @@ def build_digest(conn, from_ts: int, now: Optional[int] = None) -> Dict:
         "problems": [{"name": p["name"], "status": p["last_status"], "error": p["last_error"] or ""}
                      for p in problems],
         "hot": hot,
+        "latest_terms": latest_terms,
+        "latest_title": latest_title,
     }
 
 
@@ -155,6 +169,20 @@ def render_card(digest: Dict, sample: bool = False) -> Dict:
         elements.append({"tag": "hr"})
         elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "**💬 评论 / 弹幕热词**\n" + words}})
         notes.append(f"新增弹幕 {hot.get('danmaku_n', 0)} 条 · 评论 {hot.get('comments_n', 0)} 条")
+
+    st = digest.get("latest_terms") or {}
+    if st.get("terms"):
+        from .notify import search_terms_element
+
+        title = (digest.get("latest_title") or "最新作品").strip()
+        if len(title) > 26:
+            title = title[:26] + "…"
+        st_el = search_terms_element(
+            st, limit=8, label=f"🔍 最新视频看后搜占比 · {title}"
+        )
+        if st_el:
+            elements.append({"tag": "hr"})
+            elements.append(st_el)
 
     if digest["problems"]:
         names = "、".join(p["name"] for p in digest["problems"][:5])

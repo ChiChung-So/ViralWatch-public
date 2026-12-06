@@ -77,6 +77,22 @@ CREATE TABLE IF NOT EXISTS texts (
 CREATE INDEX IF NOT EXISTS idx_texts_ts ON texts(ts);
 CREATE INDEX IF NOT EXISTS idx_texts_post ON texts(post_id);
 
+CREATE TABLE IF NOT EXISTS search_terms (
+    post_id TEXT NOT NULL,
+    word    TEXT NOT NULL,
+    count   INTEGER DEFAULT 0,
+    ts      INTEGER NOT NULL,
+    PRIMARY KEY (post_id, word)
+);
+CREATE INDEX IF NOT EXISTS idx_search_terms_ts ON search_terms(ts);
+CREATE INDEX IF NOT EXISTS idx_search_terms_post ON search_terms(post_id);
+
+CREATE TABLE IF NOT EXISTS post_metrics (
+    post_id TEXT PRIMARY KEY,
+    ts      INTEGER NOT NULL,
+    metrics TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT
@@ -230,6 +246,73 @@ def last_text_ts(conn, post_id: str) -> int:
     return int(row["m"] or 0) if row else 0
 
 
+def add_search_terms(conn, post_id: str, terms, ts: int) -> int:
+    """写入/更新作品搜索词。同词按最新数值覆盖。返回写入条数。"""
+    added = 0
+    for term in terms:
+        word = (term.get("word") or "").strip()
+        if not word:
+            continue
+        cur = conn.execute(
+            """INSERT INTO search_terms (post_id, word, count, ts) VALUES (?,?,?,?)
+               ON CONFLICT(post_id, word) DO UPDATE SET
+                 count=excluded.count, ts=excluded.ts""",
+            (post_id, word, int(term.get("count") or 0), ts),
+        )
+        added += cur.rowcount
+    return added
+
+
+def last_search_term_ts(conn, post_id: str) -> int:
+    row = conn.execute("SELECT MAX(ts) m FROM search_terms WHERE post_id=?", (post_id,)).fetchone()
+    return int(row["m"] or 0) if row else 0
+
+
+def search_terms_for_post(conn, post_id: str, limit: int = 8):
+    """某条作品的看后搜关键词，按 count 降序，带占比（占该作品所有词总量）。
+
+    返回 {"total": 总搜索量, "terms": [{"word","count","pct"}, ...]}。
+    没有数据时 terms 为空列表。
+    """
+    rows = conn.execute(
+        "SELECT word, count FROM search_terms WHERE post_id=? ORDER BY count DESC",
+        (post_id,),
+    ).fetchall()
+    total = sum(int(r["count"] or 0) for r in rows)
+    terms = []
+    for r in rows[:max(0, int(limit))]:
+        cnt = int(r["count"] or 0)
+        terms.append({
+            "word": r["word"],
+            "count": cnt,
+            "pct": round(cnt * 100.0 / total, 1) if total else 0.0,
+        })
+    return {"total": total, "terms": terms}
+
+
+def latest_search_terms_post(conn):
+    """最近一次采集到看后搜数据的作品 post_id（按 ts 取最新一条）。没数据返回空串。"""
+    row = conn.execute(
+        "SELECT post_id FROM search_terms ORDER BY ts DESC LIMIT 1"
+    ).fetchone()
+    return row["post_id"] if row else ""
+
+
+def search_terms_top(conn, from_ts: int, limit: int = 20):
+    """时间窗内按累计搜索量聚合的词，带关联作品标题。"""
+    return conn.execute(
+        """SELECT st.word, SUM(st.count) total, COUNT(DISTINCT st.post_id) posts,
+                  p.title
+           FROM search_terms st
+           LEFT JOIN posts p ON p.id = st.post_id
+           WHERE st.ts >= ?
+           GROUP BY st.word
+           ORDER BY total DESC
+           LIMIT ?""",
+        (from_ts, limit),
+    ).fetchall()
+
+
 def get_meta(conn, key: str) -> Optional[str]:
     row = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
     return row["value"] if row else None
@@ -264,3 +347,24 @@ def account_baseline(conn, account_id: str, days: int = 14) -> Optional[float]:
         return None
     vphs.sort()
     return vphs[len(vphs) // 2]
+
+
+def upsert_post_metrics(conn, post_id: str, metrics: Dict, ts: int) -> None:
+    """保存单条作品的详细指标（封面点击率/完播率等）最新值。"""
+    import json
+    conn.execute(
+        """INSERT INTO post_metrics (post_id, ts, metrics) VALUES (?,?,?)
+           ON CONFLICT(post_id) DO UPDATE SET ts=excluded.ts, metrics=excluded.metrics""",
+        (post_id, ts, json.dumps(metrics, ensure_ascii=False)),
+    )
+
+
+def all_post_metrics(conn) -> Dict[str, Dict]:
+    import json
+    out: Dict[str, Dict] = {}
+    for row in conn.execute("SELECT post_id, metrics FROM post_metrics").fetchall():
+        try:
+            out[row["post_id"]] = json.loads(row["metrics"])
+        except Exception:
+            pass
+    return out

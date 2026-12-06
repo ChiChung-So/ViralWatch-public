@@ -1,16 +1,19 @@
 """极简 CDP 客户端：连上带 --remote-debugging-port 的 Chrome，开标签页、抓 DOM、抓 XHR JSON。"""
 from __future__ import annotations
 
+import functools
 import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional
 
 from .net import UA
+from .platforms_compat import IS_WINDOWS, default_chrome, kill_matching
 
 # 本机调试端口不能走系统代理：macOS 上 urllib 会自动读系统代理设置，
 # 结果连 127.0.0.1 都被转发出去，拿到 502。这里强制绕过。
@@ -41,6 +44,25 @@ def _load_websocket():
     raise RuntimeError(
         "缺少 websocket-client。装一下：python3 -m pip install --user websocket-client"
     )
+
+
+# 进程级串行锁：常驻轮询、面板「立即采集一轮」、借 cookie 线程会各自创建
+# 独立的 Runner / BrowserPool，但共用同一批 profile 目录和调试端口。若不加锁，
+# 一边 acquire 会 kill_profile 掉另一边正在用的 Chrome，CDP websocket 随即断开，
+# 报 "socket is already closed"。所有会起/杀浏览器、开 tab 的操作都走这把锁。
+CHROME_LOCK = threading.RLock()
+# 面板的耗时任务（如逐条深采）置位后，常驻轮询会跳过自己的 cycle，
+# 把浏览器让出来，避免深采排在「一轮采 8 个号」后面看起来像卡死。
+DEEP_TASK_ACTIVE = threading.Event()
+
+
+def synchronized(fn):
+    """把整个函数体放进 CHROME_LOCK。RLock 可重入，嵌套调用不会死锁。"""
+    @functools.wraps(fn)
+    def wrapped(*args, **kwargs):
+        with CHROME_LOCK:
+            return fn(*args, **kwargs)
+    return wrapped
 
 
 class CDPError(RuntimeError):
@@ -92,12 +114,14 @@ class Tab:
         finally:
             self.ws.settimeout(60)
 
-    def goto(self, url: str, wait: float = 4.0, timeout: float = 40.0) -> None:
+    def goto(self, url: str, wait: float = 4.0, timeout: float = 40.0,
+             settle: str = "complete") -> None:
         self.send("Page.navigate", {"url": url})
         start = time.time()
         while time.time() - start < timeout:
             try:
-                if self.eval("document.readyState") == "complete":
+                state = self.eval("document.readyState")
+                if state == settle or (settle != "complete" and state == "complete"):
                     break
             except Exception:
                 pass
@@ -156,7 +180,7 @@ class Browser:
                  args: Optional[List[str]] = None):
         self.port = port
         self.profile_dir = os.path.abspath(profile_dir)
-        self.chrome = chrome or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        self.chrome = chrome or default_chrome()
         self.args = list(args or [])
         self._proc = None
 
@@ -243,19 +267,39 @@ class Browser:
         return tab
 
     def kill(self, grace: float = 5.0) -> None:
-        """只杀我们自己拉起来的那个进程；别人开的 Chrome 不动。"""
+        """杀掉自己拉起的整个 Chrome 进程组（主进程 + 所有 helper）。
+
+        launch 用了 start_new_session=True，所以 pid 就是 pgid；按组杀才能
+        把渲染/GPU helper 一起带走，既不残留孤儿，也不会误伤别的 profile
+        或用户自己开的 Chrome。之前那种「按名字全局 pkill helper」会把
+        别的账号正在用的 CDP 连接一起打断（socket is already closed）。
+        """
         proc = self._proc
         self._proc = None
         if proc is None or proc.poll() is not None:
             return
-        try:
-            proc.terminate()
-            proc.wait(timeout=grace)
-        except Exception:
+        if IS_WINDOWS or not hasattr(os, "killpg"):
+            # Windows 没有进程组概念：结束主进程即可（ helper 随主进程退出）。
             try:
-                proc.kill()
+                proc.terminate()
+                proc.wait(timeout=grace)
             except Exception:
-                pass
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        else:
+            # macOS / Linux：整个进程组一起结束，helper 不留孤儿也不误伤别人。
+            for sig in (15, 9):
+                try:
+                    os.killpg(proc.pid, sig)
+                except (ProcessLookupError, PermissionError, OSError):
+                    break
+                try:
+                    proc.wait(timeout=grace if sig == 15 else 2)
+                    break
+                except Exception:
+                    continue
         for _ in range(10):
             if not self.alive():
                 break
@@ -326,6 +370,7 @@ class BrowserPool:
         return self._browsers[key]
 
     # ---- 生命周期 ----
+    @synchronized
     def kill_profile(self, key: str, wait: float = 8.0) -> bool:
         """按 profile 目录强杀 Chrome——哪怕它是别的进程起的（比如服务里的无头实例）。"""
         browser = self.browser_for(key)
@@ -334,8 +379,7 @@ class BrowserPool:
         if not browser.alive():
             return True
         try:
-            subprocess.run(["pkill", "-f", f"--user-data-dir={browser.profile_dir}"],
-                           capture_output=True, timeout=10)
+            kill_matching(f"--user-data-dir={browser.profile_dir}")
         except Exception:
             pass
         deadline = time.time() + wait
@@ -343,15 +387,12 @@ class BrowserPool:
             if not browser.alive():
                 break
             time.sleep(0.4)
-        # 收尾：主进程 TERM 掉之后，渲染/GPU 辅助进程会变成孤儿留在那，
-        # 一天下来能攒几十个。这里按浏览器名字补一刀（只匹配我们自己的 CfT）。
-        try:
-            subprocess.run(["pkill", "-9", "-f", "Google Chrome for Testing Helper"],
-                           capture_output=True, timeout=10)
-        except Exception:
-            pass
+        # helper 已由 Browser.kill() 按进程组一并带走；这里不再按名字全局
+        # pkill "Chrome for Testing Helper"——那会把别的 profile 正在用的
+        # 浏览器一起杀掉，导致采集中的 CDP websocket 断开。
         return not browser.alive()
 
+    @synchronized
     def acquire(self, key: str, headless: Optional[bool] = None) -> Browser:
         """拿一个 profile 的 Chrome。headless=None 用配置默认值；登录时传 False 强制出窗口。"""
         want_headless = self.headless if headless is None else headless
@@ -373,6 +414,7 @@ class BrowserPool:
         self._used[key] = time.time()
         return browser
 
+    @synchronized
     def evict_if_needed(self, keep: str = "") -> None:
         self.evict_idle()
         alive = [k for k, b in self._browsers.items() if k != keep and b.alive()]
@@ -384,6 +426,7 @@ class BrowserPool:
             self.kill_profile(key)
             print(f"🧹 回收 Chrome profile {key}（同时最多开 {self.max_concurrent} 个）", flush=True)
 
+    @synchronized
     def evict_idle(self) -> None:
         now = time.time()
         for key, browser in list(self._browsers.items()):
@@ -394,19 +437,22 @@ class BrowserPool:
     def acquire_all(self, keys) -> List[str]:
         return [k for k in keys]
 
+    @synchronized
     def close_all(self) -> None:
         for browser in self._browsers.values():
             browser.kill()
         self._browsers.clear()
 
+    @synchronized
     def shutdown_all(self) -> int:
-        """每轮采集结束后把所有实例关掉：我们本来每次都会重开，留着只会越积越多。"""
+        """每轮采集结束后把所有实例关掉：我们本来每次都会重开，留着只会越积越多。
+
+        只按本项目的 profile_root 匹配，不再全局 pkill helper——避免打断
+        借 cookie / 面板采集等其它正在进行的浏览器会话。
+        """
         try:
-            subprocess.run(["pkill", "-f", f"--user-data-dir={self.profile_root}"],
-                           capture_output=True, timeout=10)
+            kill_matching(f"--user-data-dir={self.profile_root}")
             time.sleep(0.5)
-            subprocess.run(["pkill", "-9", "-f", "Google Chrome for Testing Helper"],
-                           capture_output=True, timeout=10)
         except Exception:
             return 0
         self._browsers.clear()
@@ -414,6 +460,7 @@ class BrowserPool:
         self._modes.clear()
         return 1
 
+    @synchronized
     def sweep(self, max_keep: int = 1) -> int:
         """兜底清扫：本项目 profile 目录下，除了最近在用的几个，其余全杀。"""
         alive = [(k, b) for k, b in self._browsers.items() if b.alive()]
@@ -428,11 +475,11 @@ class BrowserPool:
             print(f"🧽 清扫了 {killed} 个多余实例", flush=True)
         return killed
 
+    @synchronized
     def cleanup_orphans(self) -> int:
         """把本项目 profile 目录下的 Chrome 全杀掉——它们可能是上次崩溃/脚本留下的。"""
         try:
-            subprocess.run(["pkill", "-f", f"--user-data-dir={self.profile_root}"],
-                           capture_output=True, timeout=10)
+            kill_matching(f"--user-data-dir={self.profile_root}")
         except Exception:
             return 0
         time.sleep(1.5)

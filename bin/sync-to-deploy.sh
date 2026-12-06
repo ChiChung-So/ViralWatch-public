@@ -45,8 +45,8 @@ launchctl kickstart -k "gui/$(id -u)/com.viralwatch.agent" 2>/dev/null \
   || launchctl load "$HOME/Library/LaunchAgents/com.viralwatch.agent.plist"
 
 for _ in $(seq 1 15); do
-  if curl -s -m 1 "http://127.0.0.1:8787/api/health" >/dev/null 2>&1; then
-    echo "✅ 已同步并重启，面板 http://127.0.0.1:8787"
+  if curl -s -m 1 "http://127.0.0.1:8946/api/health" >/dev/null 2>&1; then
+    echo "✅ 已同步并重启，面板 http://127.0.0.1:8946"
     exit 0
   fi
   sleep 1

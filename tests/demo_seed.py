@@ -106,4 +106,4 @@ if __name__ == "__main__":
     cfg_file = demo_config()
     print(f"演示库 → {db_file}")
     print(f"演示配置 → {cfg_file}")
-    print("看效果：./bin/viralwatch --config config.demo.json serve  然后打开 http://127.0.0.1:8787")
+    print("看效果：./bin/viralwatch --config config.demo.json serve  然后打开 http://127.0.0.1:8946")

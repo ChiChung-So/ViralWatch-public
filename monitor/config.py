@@ -11,7 +11,7 @@ DEFAULTS: Dict[str, Any] = {
     "db_path": "data/viralwatch.db",
     "poll_interval_sec": 300,
     "jitter_sec": 45,
-    "web": {"host": "127.0.0.1", "port": 8787},
+    "web": {"host": "127.0.0.1", "port": 8946},
     "browser": {
         "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "base_port": 9333,

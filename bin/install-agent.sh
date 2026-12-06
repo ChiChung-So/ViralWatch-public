@@ -6,8 +6,8 @@ DIR="$PWD"
 PLIST="$HOME/Library/LaunchAgents/com.viralwatch.agent.plist"
 
 # 端口被占的话，装完也是个哑的，先拦一下
-if curl -s -m 2 "http://127.0.0.1:8787/api/health" >/dev/null 2>&1; then
-  echo "⚠️  8787 上已经有个实例在跑（可能是手动 ./bin/viralwatch run）。"
+if curl -s -m 2 "http://127.0.0.1:8946/api/health" >/dev/null 2>&1; then
+  echo "⚠️  8946 上已经有个实例在跑（可能是手动 ./bin/viralwatch run）。"
   echo "    先把它停掉再装，不然两个抢端口。"
   exit 1
 fi
@@ -38,9 +38,9 @@ launchctl unload "$PLIST" 2>/dev/null || true
 launchctl load "$PLIST"
 
 for _ in $(seq 1 15); do
-  if curl -s -m 1 "http://127.0.0.1:8787/api/health" >/dev/null 2>&1; then
+  if curl -s -m 1 "http://127.0.0.1:8946/api/health" >/dev/null 2>&1; then
     echo "✅ 已装好并在跑：$PLIST"
-    echo "   面板 http://127.0.0.1:8787"
+    echo "   面板 http://127.0.0.1:8946"
     echo "   日志 tail -f $DIR/logs/agent.out.log"
     exit 0
   fi
